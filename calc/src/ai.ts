@@ -607,7 +607,7 @@ function updateMoveKVPWithMoveStrings(moveKVPs: KVP[], moveStringToAdd: { move: 
     return newKvps;
 }
 
-function calculateHighestDamage(moves: any[]): KVP[] {
+function calculateHighestDamage(moves: any[], firstTurnOut: boolean): KVP[] {
     // TODO: multi-hit moves (i.e. Pin Missile) need their damage calculations updated
     let p1CurrentHealth = moves[0].defender.curHP();
 
@@ -649,11 +649,13 @@ function calculateHighestDamage(moves: any[]): KVP[] {
 
     // console.log(allChoices); // debug
 
-    function considerForHighestDamage(move: Move): boolean {
+    function considerForHighestDamage(move: Move, firstTurnOut: boolean): boolean {
         return !(move.category === "Status" ||
             isNamed(move.name, "Explosion", "Final Gambit", "Rollout", "Misty Explosion",
             "Self-Destruct", "Relic Song", "Meteor Beam", "Future Sight", "Counter", "Mirror Coat") ||
-            isTrapping(move));
+            isTrapping(move) ||
+            (!firstTurnOut && isNamed(move.name, "Fake Out", "First Impression"))
+        );
     }
 
     for (let choice of allChoices) {
@@ -663,7 +665,7 @@ function calculateHighestDamage(moves: any[]): KVP[] {
        let keysForMaximumCheck = [1];
        let i = 0;
        for (const key of keys) {
-          if (!considerForHighestDamage(moves[i].move))
+          if (!considerForHighestDamage(moves[i].move, firstTurnOut))
             {
                 i++;
                 continue;
@@ -685,6 +687,11 @@ function calculateHighestDamage(moves: any[]): KVP[] {
        for (let key of keys) {
            let moveBonus = 0;
            let moveName = moves[i].move.name;
+
+           // grassy glide doesn't see as priority in grassy terrain
+           if (moveName == "Grassy Glide" && moves[i].field.terrain == "Grassy") {
+               moves[i].move.priority = 1;
+           }
 
            // if damaging move kills, calculate kill bonus
            if (key >= p1CurrentHealth) {
@@ -720,7 +727,7 @@ function calculateHighestDamage(moves: any[]): KVP[] {
            }
 
            // Track all HDM to highestDamageIndexes
-           if (key === maximumKey && considerForHighestDamage(moves[i].move)) {
+           if (key === maximumKey && considerForHighestDamage(moves[i].move, firstTurnOut)) {
                highestDamageIndexes.push(i);
            }
 
@@ -913,8 +920,6 @@ export function generateMoveDist(damageResults: any[], aiOptions: {[key: string]
 
     //console.log(moves); // DEBUG
 
-    let damagingMoveDist = calculateHighestDamage(moves);
-
     // iterate through player moves, get highest damaging roll
     // TODO: need to half explosion damage here
     let playerHighestRoll = 0;
@@ -955,6 +960,7 @@ export function generateMoveDist(damageResults: any[], aiOptions: {[key: string]
     const aiStatusCond = moves[0].attacker.status ?? "";
     const playerTypes: string[] = playerMon.types;
     const playerAbility = moves[0].defender.moves[0].ability; // ugly but works
+    const aiTypes: string[] = moves[0].attacker.types;
     const aiAbility = moves[0].move.ability;
     const playerHealthPercentage = Math.trunc((moves[0].defender.originalCurHP / moves[0].defender.stats.hp) * 100);
     const aiHealthPercentage = Math.trunc((moves[0].attacker.originalCurHP / moves[0].attacker.stats.hp) * 100);
@@ -1008,6 +1014,8 @@ export function generateMoveDist(damageResults: any[], aiOptions: {[key: string]
 
     let postBoostsMoveDist: KVP[] = [];
 
+    let damagingMoveDist = calculateHighestDamage(moves, firstTurnOut);
+
     // flat bonsues
     // key - "Move1:X/Move2:Y/Move3:Z/Move4:A"
     // value - 0.003125 (probability of getting those exact scores)
@@ -1044,7 +1052,8 @@ export function generateMoveDist(damageResults: any[], aiOptions: {[key: string]
             // TODO: Need to go through and add anyValidDamageRolls to a lot of these checks
             // TODO: This function can probably use continues, so I probably should do that for performance lol
 
-            if (!moveIsStatus && !anyValidDamageRolls) {
+            if (!moveIsStatus && !anyValidDamageRolls &&
+                 !["Counter", "Mirror Coat"].includes(moveName)) {
                 moveStringsToAdd.push({
                     move: moveName,
                     score: -10,
@@ -2442,12 +2451,13 @@ export function generateMoveDist(damageResults: any[], aiOptions: {[key: string]
                 const playerImmune = (moveName == "Counter" && playerTypes.includes("Ghost")) ||
                 (moveName == "Mirror Coat" && playerTypes.includes("Dark"));
 
+                const playerSeesKill = playerHighestRoll >= moves[0].attacker.originalCurHP;
                 const aiSturdyAndFullHP = (aiAbility == "Sturdy" || aiItem == "Focus Sash") && aiHealthPercentage == 100;
-                const correspondingMoveSplit = moveName == "Counter" ? "Physical": "Special";
+                const correspondingMoveSplit = moveName == "Counter" ? "Physical" : "Special";
                 const playerOnlyHasMovesOfCorrespondingSplit = playerMoves.every(x => x.move.category == correspondingMoveSplit && x.move.bp > 0);
                 const playerNoMovesOfCorrespondingSplit = playerMoves.every(x => x.move.category != correspondingMoveSplit || x.move.bp == 0);
 
-                if ((aiDeadToPlayer && !aiSturdyAndFullHP) ||
+                if ((playerSeesKill && !aiSturdyAndFullHP) ||
                     playerImmune ||
                     playerNoMovesOfCorrespondingSplit) {
                     moveStringsToAdd.push({
@@ -2458,7 +2468,7 @@ export function generateMoveDist(damageResults: any[], aiOptions: {[key: string]
                 } else {
                     let counterScore = 6;
 
-                    if (playerHighestRoll >= moves[0].attacker.originalCurHP &&
+                    if (playerSeesKill &&
                        (aiAbility == "Sturdy" || aiItem == "Focus Sash") &&
                         aiHealthPercentage == 100 &&
                         playerOnlyHasMovesOfCorrespondingSplit) {
@@ -2664,21 +2674,30 @@ export function generateMoveDist(damageResults: any[], aiOptions: {[key: string]
             }
 
             // undocumented -20 to dragon tail and counter (and maybe others) if player sees kill
-            if ((moveName == "Counter" || moveName == "Dragon Tail") && aiDeadToPlayer) {
+            if (moveName == "Dragon Tail" && aiDeadToPlayer) {
                 moveStringsToAdd.push({
                     move: moveName,
                     score: -20,
                     rate: 1
                 });
             }
-          // Metal Burst +6
-          if (moveName == "Metal Burst") {
-              moveStringsToAdd.push({
-                  move: moveName,
-                  score: 6,
-                  rate: 1
-              });
-          }
+
+            // Metal Burst +6
+            if (moveName == "Metal Burst") {
+                moveStringsToAdd.push({
+                    move: moveName,
+                    score: 6,
+                    rate: 1
+                });
+            }
+
+            if (moveName == "Burn Up" && !aiTypes.includes("Fire")) {
+                moveStringsToAdd.push({
+                    move: moveName,
+                    score: -20,
+                    rate: 1
+                });
+            }
             // end of the hell loop
         });
 

@@ -649,7 +649,6 @@ function buildOppRosterHtml() {
 
 // auto-update set details on select
 $(".set-selector").change(function () {
-	var prevNoCalc = window.NO_CALC;
 	window.NO_CALC = true;
 	var fullSetName = $(this).val();
 	if ($(this).hasClass('opposing')) {
@@ -872,7 +871,7 @@ $(".set-selector").change(function () {
 			pokeObj.find(".gender").val("");
 		} else pokeObj.find(".gender").parent().show();
 	}
-	window.NO_CALC = prevNoCalc;
+	window.NO_CALC = false;
 });
 
 function formatMovePool(moves) {
