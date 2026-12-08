@@ -1407,6 +1407,31 @@
                 <button type="button" id="previous-trainer"> Previous Trainer</button>
                 <button type="button" id="next-trainer"> Next Trainer</button>
                 <button type="button" id="reset-trainer" style="float: right">🚚</button>
+                <button type="button" id="toggle-calculator" aria-expanded="false" aria-controls="calculator" aria-keyshortcuts="Control+[ Meta+[ Control+] Meta+]" title="Open the basic calculator (Ctrl/Cmd+[)">Open calculator</button>
+                <div id="calculator" class="calculator" hidden>
+                    <label class="visually-hidden" for="calculator-display">Calculator display</label>
+                    <input id="calculator-display" type="text" readonly value="0" />
+                    <div class="calculator-keys">
+                        <button type="button" data-calc-key="clear" aria-label="Clear">C</button>
+                        <button type="button" data-calc-key="backspace" aria-label="Backspace">⌫</button>
+                        <button type="button" data-calc-key="/" aria-label="Divide">÷</button>
+                        <button type="button" data-calc-key="*" aria-label="Multiply">×</button>
+                        <button type="button" data-calc-key="7">7</button>
+                        <button type="button" data-calc-key="8">8</button>
+                        <button type="button" data-calc-key="9">9</button>
+                        <button type="button" data-calc-key="-" aria-label="Subtract">−</button>
+                        <button type="button" data-calc-key="4">4</button>
+                        <button type="button" data-calc-key="5">5</button>
+                        <button type="button" data-calc-key="6">6</button>
+                        <button type="button" data-calc-key="+" aria-label="Add">+</button>
+                        <button type="button" data-calc-key="1">1</button>
+                        <button type="button" data-calc-key="2">2</button>
+                        <button type="button" data-calc-key="3">3</button>
+                        <button type="button" data-calc-key="equals" class="calculator-equals" aria-label="Equals">=</button>
+                        <button type="button" data-calc-key="0" class="calculator-zero">0</button>
+                        <button type="button" data-calc-key="." aria-label="Decimal point">.</button>
+                    </div>
+                </div>
             </fieldset>
         </div>
         <div aria-label="Pok&eacute;mon 2" role="region">
@@ -2039,6 +2064,7 @@
     <script type="text/javascript" src="./js/moveset_import.js?"></script>
     <script type="text/javascript" src="./js/data/rnb_tables.js?"></script>
     <script type="text/javascript" src="./js/save_import.js?"></script>
+    <script type="text/javascript" src="./js/calculator.js?"></script>
     <script type="text/javascript" src="./js/range_compare.js?"></script>
 </div>
 

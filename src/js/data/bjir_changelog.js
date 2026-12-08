@@ -98,4 +98,5 @@ const BJIR_CHANGELOG = [
 	new ChangelogLine(1, 8, 5, "Feature: Keep Pokémon's box ordering across reloads, including sorted mons parked in Team"),
 	new ChangelogLine(1, 8, 6, "Feature: Add a 'Return to box' button"),
 	new ChangelogLine(1, 8, 7, "Fix: Re-imports for existing Pokémon no longer loses positioning information; Fix: Move the 'Return to box' button below the team slots to reduce chances of misclicks"),
+	new ChangelogLine(1, 9, 0, "Feature: Add a collapsible calculator to the opposing team box, with keyboard input and Ctrl/Cmd+[ / Ctrl/Cmd+] shortcuts to open and close it"),
 ];

@@ -362,3 +362,28 @@ input.select2-input {
     font-size: 16px;
     line-height: 1.215;
 }
+/* Opposing team calculator */
+.calculator {
+    background-color: var(--fieldset-color);
+    border-color: #444444;
+}
+
+#calculator-display {
+    background-color: var(--background);
+    color: var(--text);
+    border-color: #444444;
+}
+
+.calculator-keys button {
+    background-color: var(--background);
+    color: var(--text);
+    border-color: #444444;
+}
+
+.calculator-keys button:hover {
+    background-color: var(--button-hover);
+}
+
+.calculator-keys button:active {
+    background-color: var(--button-selected);
+}

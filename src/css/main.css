@@ -1557,3 +1557,65 @@ body.rc-selecting-target .trainer-pok-opposing {
     white-space: nowrap;
     text-align: left;
 }
+/* Opposing team calculator */
+#toggle-calculator {
+    margin-top: 0.5em;
+}
+
+.calculator {
+    margin-top: 0.5em;
+    padding: 0.5em;
+    border: 1px solid #AAAAAA;
+    border-radius: 5px;
+    background-color: #E9E9E9;
+    box-sizing: border-box;
+}
+
+#calculator-display {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 0.5em;
+    padding: 0.25em 0.4em;
+    border: 1px solid #AAAAAA;
+    border-radius: 4px;
+    background-color: white;
+    color: #222222;
+    font-family: monospace;
+    font-size: 1.4em;
+    text-align: right;
+}
+
+.calculator-keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+
+.calculator-keys button {
+    margin: 0;
+    padding: 0.4em 0;
+    border: 1px solid #AAAAAA;
+    border-radius: 4px;
+    background-color: #f6f6f6;
+    color: #222222;
+    cursor: pointer;
+    font-size: 1em;
+}
+
+.calculator-keys button:hover {
+    background-color: #cfcfcf;
+}
+
+.calculator-keys button:active {
+    background-color: #e3e3e3;
+}
+
+.calculator-zero {
+    grid-column: span 2;
+}
+
+.calculator-equals {
+    grid-row: span 2;
+    font-weight: bold;
+}
