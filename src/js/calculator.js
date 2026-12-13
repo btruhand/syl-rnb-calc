@@ -6,6 +6,8 @@
 	var $toggle = $('#toggle-calculator');
 	var $calculator = $('#calculator');
 	var $display = $('#calculator-display');
+	var $referenceHP = $('#calculator-reference-hp');
+	var $fractionsError = $('#calculator-fractions-error');
 	if (!$toggle.length || !$calculator.length || !$display.length) return;
 
 	var expression = '';
@@ -22,6 +24,7 @@
 		lastResult = null;
 		justEvaluated = false;
 		hasError = false;
+		$fractionsError.prop('hidden', true);
 		show('0');
 	}
 
@@ -194,6 +197,19 @@
 		return true;
 	}
 
+	function useFraction(denominator) {
+		var hp = Math.floor(Number($referenceHP.val()));
+		if (!(hp > 0)) {
+			$fractionsError.prop('hidden', false);
+			return;
+		}
+		$fractionsError.prop('hidden', true);
+		var value = String(Math.floor(hp / denominator));
+		for (var i = 0; i < value.length; i++) {
+			appendSymbol(value.charAt(i));
+		}
+	}
+
 	function setOpen(open) {
 		$calculator.prop('hidden', !open);
 		$toggle.attr('aria-expanded', String(open));
@@ -216,6 +232,13 @@
 		handleKey($(this).attr('data-calc-key'));
 	});
 
+	$calculator.on('click', 'button[data-fraction]', function () {
+		useFraction(Number($(this).attr('data-fraction')));
+	});
+	$referenceHP.on('input', function () {
+		$fractionsError.prop('hidden', true);
+	});
+
 	$(document).on('keydown', function (ev) {
 		// jQuery 1.9's event wrapper drops `code`; read it from the native event.
 		var code = (ev.originalEvent && ev.originalEvent.code) || ev.code;
@@ -232,11 +255,21 @@
 			setOpen(ev.key === '[' || ev.code === 'BracketLeft');
 			return;
 		}
+		if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
+			var fractionMatch = /^(?:Digit|Numpad)([1-5])$/.exec(code || '');
+			if (fractionMatch) {
+				if ($calculator.prop('hidden')) return;
+				ev.preventDefault();
+				useFraction([32, 16, 8, 6, 4][Number(fractionMatch[1]) - 1]);
+				return;
+			}
+		}
 		if ($calculator.prop('hidden') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
 		var target = ev.target;
 		if (target !== $display[0]) {
 			if (target.isContentEditable) return;
-			if (/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(target.nodeName) &&
+			if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.nodeName)) return;
+			if (/^(BUTTON|A)$/.test(target.nodeName) &&
 				!$calculator[0].contains(target)) {
 				return;
 			}

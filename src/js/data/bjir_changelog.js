@@ -102,4 +102,5 @@ const BJIR_CHANGELOG = [
 	new ChangelogLine(1, 9, 1, "Feature: Add Option/Alt+Q and Option/Alt+W shortcuts to open/focus and close the calculator"),
 	new ChangelogLine(1, 9, 2, "Feature: Add Option/Alt+← and Option/Alt+→ shortcuts to navigate to the previous and next trainer"),
 	new ChangelogLine(1, 9, 3, "Feature: Show rounded-down 1/32, 1/16, 1/8, 1/6, and 1/4 damage values above both health bars"),
+	new ChangelogLine(1, 9, 4, "Feature: Add fraction buttons and Option/Alt+1–5 shortcuts to the opposing team calculator, using a reference HP"),
 ];

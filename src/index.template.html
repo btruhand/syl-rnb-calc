@@ -1410,6 +1410,16 @@
                 <div id="calculator" class="calculator" hidden>
                     <label class="visually-hidden" for="calculator-display">Calculator display</label>
                     <input id="calculator-display" type="text" readonly value="0" />
+                    <div class="calculator-fractions">
+                        <label for="calculator-reference-hp">Ref HP</label>
+                        <input id="calculator-reference-hp" type="text" inputmode="numeric" maxlength="5" autocomplete="off" />
+                        <button type="button" class="calculator-fraction" data-fraction="32" aria-keyshortcuts="Alt+1" title="Add 1/32 of the reference HP (Option/Alt+1)">1/32</button>
+                        <button type="button" class="calculator-fraction" data-fraction="16" aria-keyshortcuts="Alt+2" title="Add 1/16 of the reference HP (Option/Alt+2)">1/16</button>
+                        <button type="button" class="calculator-fraction" data-fraction="8" aria-keyshortcuts="Alt+3" title="Add 1/8 of the reference HP (Option/Alt+3)">1/8</button>
+                        <button type="button" class="calculator-fraction" data-fraction="6" aria-keyshortcuts="Alt+4" title="Add 1/6 of the reference HP (Option/Alt+4)">1/6</button>
+                        <button type="button" class="calculator-fraction" data-fraction="4" aria-keyshortcuts="Alt+5" title="Add 1/4 of the reference HP (Option/Alt+5)">1/4</button>
+                    </div>
+                    <div id="calculator-fractions-error" class="calculator-fractions-error" role="alert" hidden>Add a reference HP first before using fractions</div>
                     <div class="calculator-keys">
                         <button type="button" data-calc-key="clear" aria-label="Clear">C</button>
                         <button type="button" data-calc-key="backspace" aria-label="Backspace">⌫</button>

@@ -1614,7 +1614,7 @@ body.rc-selecting-target .trainer-pok-opposing {
     gap: 4px;
 }
 
-.calculator-keys button {
+.calculator button {
     margin: 0;
     padding: 0.4em 0;
     border: 1px solid #AAAAAA;
@@ -1625,11 +1625,11 @@ body.rc-selecting-target .trainer-pok-opposing {
     font-size: 1em;
 }
 
-.calculator-keys button:hover {
+.calculator button:hover {
     background-color: #cfcfcf;
 }
 
-.calculator-keys button:active {
+.calculator button:active {
     background-color: #e3e3e3;
 }
 
@@ -1640,4 +1640,39 @@ body.rc-selecting-target .trainer-pok-opposing {
 .calculator-equals {
     grid-row: span 2;
     font-weight: bold;
+}
+
+.calculator-fractions {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    margin: 0 0 0.5em;
+    white-space: nowrap;
+}
+
+.calculator-fractions label {
+    width: auto;
+    margin: 0;
+}
+
+#calculator-reference-hp {
+    width: 4.5em;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0.25em 0.4em;
+    border: 1px solid #AAAAAA;
+    border-radius: 4px;
+    background-color: white;
+    color: #222222;
+    font-size: 1em;
+}
+
+.calculator-fractions button {
+    padding: 0.4em 0.5em;
+}
+
+.calculator-fractions-error {
+    color: #c0392b;
+    font-size: 0.85em;
+    margin: -0.25em 0 0.5em;
 }
