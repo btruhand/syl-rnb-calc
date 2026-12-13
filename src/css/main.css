@@ -1764,3 +1764,25 @@ body.rc-selecting-target .trainer-pok-opposing {
     resize: none;
     outline: none;
 }
+
+#notes-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 18px;
+    height: 18px;
+    cursor: nwse-resize;
+    touch-action: none;
+}
+
+#notes-resize::before {
+    content: "";
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    opacity: 0.45;
+}

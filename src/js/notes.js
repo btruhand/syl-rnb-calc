@@ -2,16 +2,19 @@
 	'use strict';
 
 	var STORAGE_KEY = 'notesPanelPosition';
+	var MIN_WIDTH = 240;
+	var MIN_HEIGHT = 160;
 
 	var toggle = document.getElementById('notes-toggle');
 	var panel = document.getElementById('notes-panel');
 	var handle = document.getElementById('notes-drag-handle');
 	var close = document.getElementById('notes-close');
 	var textarea = document.getElementById('notes-textarea');
-	if (!toggle || !panel || !handle || !close || !textarea) return;
+	var resizer = document.getElementById('notes-resize');
+	if (!toggle || !panel || !handle || !close || !textarea || !resizer) return;
 
-	// Only the panel position survives a refresh; the text does not.
-	function readPosition() {
+	// Only the panel position and size survive a refresh; the text does not.
+	function readGeometry() {
 		try {
 			var value = JSON.parse(localStorage.getItem(STORAGE_KEY));
 			if (value && typeof value.left === 'number' && typeof value.top === 'number') {
@@ -21,34 +24,47 @@
 		return null;
 	}
 
-	function savePosition() {
+	var savedGeometry = readGeometry();
+
+	function saveGeometry() {
 		var rect = panel.getBoundingClientRect();
-		savedPosition = {left: rect.left, top: rect.top};
+		savedGeometry = {left: rect.left, top: rect.top, width: rect.width, height: rect.height};
 		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(savedPosition));
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(savedGeometry));
 		} catch (e) {}
 	}
 
-	var savedPosition = readPosition();
+	function clamp(value, min, max) {
+		return Math.min(Math.max(value, min), Math.max(max, min));
+	}
 
-	function place(left, top) {
-		// Measured after the panel is visible, because offsetWidth is 0 while hidden.
-		var maxLeft = Math.max(document.documentElement.clientWidth - panel.offsetWidth, 0);
-		var maxTop = Math.max(document.documentElement.clientHeight - panel.offsetHeight, 0);
-		left = Math.min(Math.max(left, 0), maxLeft);
-		top = Math.min(Math.max(top, 0), maxTop);
-		panel.style.left = left + 'px';
-		panel.style.top = top + 'px';
+	function viewport() {
+		return {
+			width: document.documentElement.clientWidth,
+			height: document.documentElement.clientHeight,
+		};
+	}
+
+	// Restores a saved geometry, clamped so the panel stays inside the viewport.
+	function applyGeometry(geometry) {
+		var viewportSize = viewport();
+		var width = clamp(Number(geometry.width) || panel.offsetWidth, MIN_WIDTH, viewportSize.width);
+		var height = clamp(Number(geometry.height) || panel.offsetHeight, MIN_HEIGHT, viewportSize.height);
+		panel.style.width = width + 'px';
+		panel.style.height = height + 'px';
+		panel.style.left = clamp(geometry.left, 0, viewportSize.width - width) + 'px';
+		panel.style.top = clamp(geometry.top, 0, viewportSize.height - height) + 'px';
 		panel.style.right = 'auto';
 		panel.style.bottom = 'auto';
-		savedPosition = {left: left, top: top};
+		var rect = panel.getBoundingClientRect();
+		savedGeometry = {left: rect.left, top: rect.top, width: rect.width, height: rect.height};
 	}
 
 	function setOpen(open) {
 		panel.hidden = !open;
 		toggle.setAttribute('aria-expanded', String(open));
 		if (open) {
-			if (savedPosition) place(savedPosition.left, savedPosition.top);
+			if (savedGeometry) applyGeometry(savedGeometry);
 			textarea.focus();
 		} else {
 			toggle.focus();
@@ -105,19 +121,58 @@
 
 	handle.addEventListener('pointermove', function (ev) {
 		if (!drag) return;
-		var maxLeft = Math.max(document.documentElement.clientWidth - panel.offsetWidth, 0);
-		var maxTop = Math.max(document.documentElement.clientHeight - panel.offsetHeight, 0);
-		panel.style.left = Math.min(Math.max(ev.clientX - drag.x, 0), maxLeft) + 'px';
-		panel.style.top = Math.min(Math.max(ev.clientY - drag.y, 0), maxTop) + 'px';
+		var viewportSize = viewport();
+		var maxLeft = Math.max(viewportSize.width - panel.offsetWidth, 0);
+		var maxTop = Math.max(viewportSize.height - panel.offsetHeight, 0);
+		panel.style.left = clamp(ev.clientX - drag.x, 0, maxLeft) + 'px';
+		panel.style.top = clamp(ev.clientY - drag.y, 0, maxTop) + 'px';
 	});
 
 	function endDrag() {
 		if (!drag) return;
 		drag = null;
 		handle.classList.remove('notes-dragging');
-		savePosition();
+		saveGeometry();
 	}
 
 	handle.addEventListener('pointerup', endDrag);
 	handle.addEventListener('pointercancel', endDrag);
+
+	// Drag the bottom-right corner to resize. The top-left corner stays put.
+	var resize = null;
+
+	resizer.addEventListener('pointerdown', function (ev) {
+		if (ev.button !== 0) return;
+		var rect = panel.getBoundingClientRect();
+		resize = {x: ev.clientX, y: ev.clientY, width: rect.width, height: rect.height, left: rect.left, top: rect.top};
+		panel.style.left = rect.left + 'px';
+		panel.style.top = rect.top + 'px';
+		panel.style.width = rect.width + 'px';
+		panel.style.height = rect.height + 'px';
+		panel.style.right = 'auto';
+		panel.style.bottom = 'auto';
+		resizer.setPointerCapture(ev.pointerId);
+		ev.preventDefault();
+	});
+
+	resizer.addEventListener('pointermove', function (ev) {
+		if (!resize) return;
+		var viewportSize = viewport();
+		var width = clamp(resize.width + (ev.clientX - resize.x), MIN_WIDTH, viewportSize.width);
+		var height = clamp(resize.height + (ev.clientY - resize.y), MIN_HEIGHT, viewportSize.height);
+		// Slide the panel back inside the viewport if growing would cross its edge.
+		panel.style.left = Math.max(Math.min(resize.left, viewportSize.width - width), 0) + 'px';
+		panel.style.top = Math.max(Math.min(resize.top, viewportSize.height - height), 0) + 'px';
+		panel.style.width = width + 'px';
+		panel.style.height = height + 'px';
+	});
+
+	function endResize() {
+		if (!resize) return;
+		resize = null;
+		saveGeometry();
+	}
+
+	resizer.addEventListener('pointerup', endResize);
+	resizer.addEventListener('pointercancel', endResize);
 })();
