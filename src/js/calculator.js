@@ -199,8 +199,8 @@
 		$toggle.attr('aria-expanded', String(open));
 		$toggle.text(open ? 'Close calculator' : 'Open calculator');
 		$toggle.attr('title', open ?
-			'Close the basic calculator (Ctrl/Cmd+])' :
-			'Open the basic calculator (Ctrl/Cmd+[)');
+			'Close the basic calculator (Option/Alt+W or Ctrl/Cmd+])' :
+			'Open the basic calculator (Option/Alt+Q or Ctrl/Cmd+[)');
 		if (open) {
 			$display.trigger('focus');
 		} else {
@@ -217,6 +217,14 @@
 	});
 
 	$(document).on('keydown', function (ev) {
+		// jQuery 1.9's event wrapper drops `code`; read it from the native event.
+		var code = (ev.originalEvent && ev.originalEvent.code) || ev.code;
+		if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey &&
+			(code === 'KeyQ' || code === 'KeyW')) {
+			ev.preventDefault();
+			setOpen(code === 'KeyQ');
+			return;
+		}
 		if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey &&
 			(ev.key === '[' || ev.key === ']' ||
 				ev.code === 'BracketLeft' || ev.code === 'BracketRight')) {
