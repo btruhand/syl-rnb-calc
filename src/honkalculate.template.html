@@ -57,6 +57,7 @@
 
     <div>
         <span class="title-text">Pok&eacute;mon Damage Calculator</span>
+        <button type="button" id="notes-toggle" aria-label="Notes" aria-expanded="false" aria-controls="notes-panel" aria-keyshortcuts="Alt+N Alt+M" title="Notes (scratchpad) (Alt+N to open, Alt+M to close)">&#128221;</button>
         <span class="genSelection" aria-labelledby="selectGenInstruction" role="radiogroup" title="Select the generation.">
             <input class="gen visually-hidden" type="radio" name="gen" value="1" id="gen1" /><label class="btn btn-small btn-left" for="gen1">RBY</label>
             <input class="gen visually-hidden" type="radio" name="gen" value="2" id="gen2" /><label class="btn btn-small btn-mid" for="gen2">GSC</label>
@@ -923,6 +924,14 @@
             <script type="text/javascript" src="./js/dark-theme-toggle.js?"></script>
     </div>
 
+<div id="notes-panel" role="dialog" aria-label="Notes" hidden>
+    <div id="notes-drag-handle">
+        <span>Notes</span>
+        <button type="button" id="notes-close" aria-label="Close notes">&times;</button>
+    </div>
+    <textarea id="notes-textarea" aria-label="Notes scratchpad" placeholder="Type anything. Notes disappear when you refresh."></textarea>
+</div>
+<script type="text/javascript" src="./js/notes.js?"></script>
 </body>
 
 </html>

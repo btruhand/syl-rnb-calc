@@ -103,4 +103,5 @@ const BJIR_CHANGELOG = [
 	new ChangelogLine(1, 9, 2, "Feature: Add Option/Alt+← and Option/Alt+→ shortcuts to navigate to the previous and next trainer"),
 	new ChangelogLine(1, 9, 3, "Feature: Show rounded-down 1/32, 1/16, 1/8, 1/6, and 1/4 damage values above both health bars"),
 	new ChangelogLine(1, 9, 4, "Feature: Add fraction buttons and Option/Alt+1–5 shortcuts to the opposing team calculator, using a reference HP"),
+	new ChangelogLine(1, 10, 0, "Feature: Add a Notes scratchpad next to the title. Type anything you want and drag the panel where you like (its position is remembered); Option/Alt+N opens and focuses it, Option/Alt+M closes it. Notes clear when you refresh"),
 ];

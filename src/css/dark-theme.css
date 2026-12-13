@@ -405,3 +405,10 @@ input.select2-input {
 .hp-fraction-value {
     color: #ffffff;
 }
+
+/* Notes scratchpad */
+#notes-toggle,
+#notes-panel {
+    border-color: #444444;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}

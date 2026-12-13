@@ -177,6 +177,7 @@ html, body {
 }
 
 .wrapper {
+    position: relative;
     padding: 0 1em;
     max-width: 1285px;
     margin: 0 auto;
@@ -1675,4 +1676,91 @@ body.rc-selecting-target .trainer-pok-opposing {
     color: #c0392b;
     font-size: 0.85em;
     margin: -0.25em 0 0.5em;
+}
+
+/* Notes scratchpad */
+#notes-toggle {
+    display: inline-block;
+    position: relative;
+    top: -5px;
+    vertical-align: middle;
+    margin-left: 12px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    font-size: 20px;
+    line-height: 1;
+    border: 1px solid #AAAAAA;
+    border-radius: 50%;
+    background: var(--background, white);
+    color: var(--text, black);
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+#notes-toggle:hover {
+    background: var(--fieldset-color, #f0f0f0);
+}
+
+#notes-panel {
+    position: fixed;
+    top: 96px;
+    right: 16px;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(400px, calc(100vw - 32px));
+    height: min(420px, calc(100vh - 100px));
+    border: 1px solid #AAAAAA;
+    border-radius: 6px;
+    background: var(--background, white);
+    color: var(--text, black);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+#notes-panel[hidden] {
+    display: none;
+}
+
+#notes-drag-handle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 4px 4px 10px;
+    font-size: 0.85em;
+    font-weight: bold;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+    cursor: move;
+    user-select: none;
+    touch-action: none;
+}
+
+#notes-drag-handle.notes-dragging {
+    cursor: grabbing;
+}
+
+#notes-close {
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+#notes-textarea {
+    flex: 1;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 8px;
+    border: 0;
+    border-radius: 0 0 6px 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    resize: none;
+    outline: none;
 }
