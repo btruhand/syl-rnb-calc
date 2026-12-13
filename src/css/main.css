@@ -775,6 +775,28 @@ table.field {
     display: inline;
 }
 
+.hp-fractions {
+    display: flex;
+    gap: 1.25em;
+    margin: 0.75em 0;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+.hp-fractions span {
+    display: inline;
+    width: auto;
+}
+
+.hp-fraction-label {
+    color: #c0392b;
+}
+
+.hp-fraction-value {
+    color: #111111;
+    font-weight: bold;
+}
+
 .hpbar {
     height: 4px;
     border-style: solid;

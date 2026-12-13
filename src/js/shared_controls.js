@@ -215,6 +215,19 @@ function drawHealthBar(poke, max, current) {
 		healthbar.removeClass("hp-" + unwantedColors[i]);
 	}
 	healthbar.css("background", "linear-gradient(to right, " + fillColor + " " + fillPercent + "%, white 0%");
+	updateHPFractions(poke, max);
+}
+function updateHPFractions(poke, max) {
+	var denominators = [32, 16, 8, 6, 4];
+	var parts = [];
+	for (var i = 0; i < denominators.length; i++) {
+		var denominator = denominators[i];
+		parts.push('<span class="hp-fraction">' +
+			'<span class="hp-fraction-label">1/' + denominator + ':</span> ' +
+			'<b class="hp-fraction-value">' + Math.floor(Number(max) / denominator) + '</b>' +
+			'</span>');
+	}
+	poke.find(".hp-fractions").html(parts.join(" "));
 }
 // TODO: these HP inputs should really be input type=number with min=0, step=1, constrained by max=maxHP or 100
 $(".current-hp").on("focus", function () { $(this).select(); }).keyup(function () {

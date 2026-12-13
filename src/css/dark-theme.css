@@ -387,3 +387,11 @@ input.select2-input {
 .calculator-keys button:active {
     background-color: var(--button-selected);
 }
+
+.hp-fraction-label {
+    color: #ff5c5c;
+}
+
+.hp-fraction-value {
+    color: #ffffff;
+}
