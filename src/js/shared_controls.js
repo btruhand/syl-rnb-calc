@@ -3031,6 +3031,18 @@ $(document).ready(function () {
 	$(".terrain-trigger").bind("change keyup", getTerrainEffects);
 	$("#previous-trainer").click(previousTrainer);
 	$("#next-trainer").click(nextTrainer);
+	$(document).on("keydown", function (ev) {
+		// Option/Alt + ← / → navigate the trainers. Leave editable fields
+		// alone so Option+Arrow keeps its word-navigation behavior there.
+		if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+		if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+		var target = ev.target;
+		if (target && (target.isContentEditable ||
+			/^(INPUT|TEXTAREA|SELECT)$/.test(target.nodeName))) return;
+		ev.preventDefault();
+		if (ev.key === "ArrowLeft") previousTrainer();
+		else nextTrainer();
+	});
 	$("#reset-trainer").click(resetTrainer);
 	$('#show-cc').click(showColorCodes);
 	$('#hide-cc').click(hideColorCodes);
