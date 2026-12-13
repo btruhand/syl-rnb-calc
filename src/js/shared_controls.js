@@ -217,14 +217,19 @@ function drawHealthBar(poke, max, current) {
 	healthbar.css("background", "linear-gradient(to right, " + fillColor + " " + fillPercent + "%, white 0%");
 	updateHPFractions(poke, max);
 }
+var HP_FRACTION_DENOMINATORS = [32, 16, 8, 6, 4, 2];
+
+function computeHPFraction(hp, denominator) {
+	return Math.floor(Number(hp) / denominator);
+}
+
 function updateHPFractions(poke, max) {
-	var denominators = [32, 16, 8, 6, 4];
 	var parts = [];
-	for (var i = 0; i < denominators.length; i++) {
-		var denominator = denominators[i];
+	for (var i = 0; i < HP_FRACTION_DENOMINATORS.length; i++) {
+		var denominator = HP_FRACTION_DENOMINATORS[i];
 		parts.push('<span class="hp-fraction">' +
 			'<span class="hp-fraction-label">1/' + denominator + ':</span> ' +
-			'<b class="hp-fraction-value">' + Math.floor(Number(max) / denominator) + '</b>' +
+			'<b class="hp-fraction-value">' + computeHPFraction(max, denominator) + '</b>' +
 			'</span>');
 	}
 	poke.find(".hp-fractions").html(parts.join(" "));

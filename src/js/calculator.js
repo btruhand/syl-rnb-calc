@@ -204,7 +204,7 @@
 			return;
 		}
 		$fractionsError.prop('hidden', true);
-		var value = String(Math.floor(hp / denominator));
+		var value = String(computeHPFraction(hp, denominator));
 		for (var i = 0; i < value.length; i++) {
 			appendSymbol(value.charAt(i));
 		}
@@ -256,11 +256,11 @@
 			return;
 		}
 		if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
-			var fractionMatch = /^(?:Digit|Numpad)([1-5])$/.exec(code || '');
+			var fractionMatch = /^(?:Digit|Numpad)([1-6])$/.exec(code || '');
 			if (fractionMatch) {
 				if ($calculator.prop('hidden')) return;
 				ev.preventDefault();
-				useFraction([32, 16, 8, 6, 4][Number(fractionMatch[1]) - 1]);
+				useFraction(HP_FRACTION_DENOMINATORS[Number(fractionMatch[1]) - 1]);
 				return;
 			}
 		}
