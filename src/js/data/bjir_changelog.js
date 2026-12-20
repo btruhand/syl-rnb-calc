@@ -106,4 +106,5 @@ const BJIR_CHANGELOG = [
 	new ChangelogLine(1, 10, 0, "Feature: Add a Notes scratchpad next to the title. Type anything you want and drag the panel where you like (its position is remembered); Option/Alt+N opens and focuses it, Option/Alt+M closes it. Notes clear when you refresh"),
 	new ChangelogLine(1, 10, 1, "Feature: Added a resizing functionality on the bottom right corner of the notes text area; its size is saved and restored on reload"),
 	new ChangelogLine(1, 10, 2, "Feature: Add 1/2 fraction above the HP bar and to the calculator. Calculator 1/2 fraction button is mapped to Option/Alt+6 keyboard shortcut"),
+	new ChangelogLine(1, 10, 3, "Fix: Opposing mon color coding and speed border not always correctly using the selected mon's current battle information e.g. item, status etc."),
 ];

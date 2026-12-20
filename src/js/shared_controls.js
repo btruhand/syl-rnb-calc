@@ -696,7 +696,6 @@ $(".set-selector").change(function () {
 			$('#opp-slot-2').html(slotHtml.slot2);
 			updateOppPoksDraggability();
 		}
-		colorCodeUpdateOpposing();
 		updateDoublesTypeLabel();
 	} else {
 		topPokemonIcon(fullSetName, $("#p1mon")[0])
@@ -889,6 +888,9 @@ $(".set-selector").change(function () {
 			pokeObj.find(".gender").val("");
 		} else pokeObj.find(".gender").parent().show();
 	}
+	// Refresh after the form reflects the newly selected set (including item-driven status),
+	// so color coding never runs against the previous mon's fields.
+	colorCodeUpdate();
 	window.NO_CALC = false;
 });
 
@@ -1142,11 +1144,17 @@ function createPokemon(pokeInfo, nameOverride, critSource) {
 			}
 		}
 
+		// Match what the set-selector form applies when this set is loaded: mega stones are
+		// dropped on the base-form sprite, and Flame/Toxic Orb auto-set the holder's status.
+		var resolvedAbility = nameOverride ? baseFormeAbility(nameOverride, setName, name, set.ability) : set.ability;
+		var resolvedItem = set.item && typeof set.item !== "undefined" && (set.item === "Eviolite" || set.item.indexOf("ite") < 0) ? set.item : "";
+		var autoStatus = resolvedItem === "Flame Orb" ? CALC_STATUS['Burned'] : resolvedItem === "Toxic Orb" ? CALC_STATUS['Badly Poisoned'] : "";
+
 		var pokemonMoves = [];
 		for (var i = 0; i < 4; i++) {
 			var moveName = moveNames[i];
 			var isCrit = critSource ? critSource.find('.move-crit').eq(i).prop('checked') : false;
-			pokemonMoves.push(new calc.Move(gen, moves[moveName] ? moveName : "(No Move)", { ability: ability, item: item, isCrit: isCrit, }));
+			pokemonMoves.push(new calc.Move(gen, moves[moveName] ? moveName : "(No Move)", { ability: resolvedAbility, item: resolvedItem, isCrit: isCrit, }));
 		}
 
 		if (isRandoms) {
@@ -1157,12 +1165,14 @@ function createPokemon(pokeInfo, nameOverride, critSource) {
 
 		return new calc.Pokemon(gen, nameOverride || name, {
 			level: set.level,
-			ability: nameOverride ? baseFormeAbility(nameOverride, setName, name, set.ability) : set.ability,
-			abilityOn: true,
-			item: set.item && typeof set.item !== "undefined" && (set.item === "Eviolite" || set.item.indexOf("ite") < 0) ? set.item : "",
+			ability: resolvedAbility,
+			abilityOn: false,
+			item: resolvedItem,
 			nature: set.nature,
 			ivs: ivs,
 			evs: evs,
+			status: autoStatus,
+			toxicCounter: autoStatus === CALC_STATUS['Badly Poisoned'] ? 1 : 0,
 			moves: pokemonMoves
 		});
 	} else {
@@ -2060,8 +2070,7 @@ $(document).on('click', '.right-side', function () {
 		pokeObj.find("select.forme").val(baseName);
 		pokeObj.find(".ability").val(baseAbility).keyup();
 	}
-	colorCodeUpdatePlayerTop();
-	colorCodeUpdateOpposingTop();
+	colorCodeUpdate();
 	window.NO_CALC = prevNoCalc;
 	if (!prevNoCalc && typeof performCalculations === 'function') performCalculations();
 })
@@ -2264,9 +2273,16 @@ function colorCodeUpdate(){
 	// i calc here to alleviate some calculation
 	var p2info = $("#p2");
 	var p2 = createPokemon(p2info);
+	var selectedPlayer = $(".player").val();
+	var p1monEl = document.getElementById("p1mon");
+	var selectedPlayerIcon = p1monEl ? p1monEl.src : "";
 	for (let i = 0; i < pMons.length; i++) {
 		let set = pMons[i].getAttribute("data-id");
-		let idColor = calculationsColors(set, p2);
+		// The selected mon carries live form state (manual status, boosts, current HP, etc.)
+		// that its setdex entry does not; reuse the form so its sprite matches the header.
+		let isSelected = set === selectedPlayer && pMons[i].src === selectedPlayerIcon;
+		let p1info = isSelected ? $("#p1") : set;
+		let idColor = calculationsColors(p1info, p2);
 		if (speCheck && ohkoCheck){
 			pMons[i].className = `trainer-pok left-side mon-speed-${idColor.speed} mon-dmg-${idColor.code}`;
 		}
@@ -2345,11 +2361,19 @@ function colorCodeUpdateOpposing(){
 	// = player OHKOs the opposing mon (red = it's in danger), matching player-side
 	// semantics where red = the pokemon with the border is in danger.
 	var playerPok = createPokemon($("#p1"));
+	var selectedOpponent = $(".opposing").val();
+	var p2monEl = document.getElementById("p2mon");
+	var selectedOpponentIcon = p2monEl ? p2monEl.src : "";
 	for (let i = 0; i < oppMons.length; i++) {
 		let set = oppMons[i].getAttribute("data-id");
 		if (!set) continue;
 		let baseName = oppMons[i].getAttribute("data-base-name");
-		let idColor = calculationsColors(set, playerPok, baseName, true);
+		// The selected opposing mon's live form (status, boosts, current HP, etc.) is what
+		// the damage calc uses, so color its sprite from the form rather than the setdex entry.
+		// Match the icon too: base/mega pairs share a data-id but represent different formes.
+		let isSelected = set === selectedOpponent && oppMons[i].src === selectedOpponentIcon;
+		let p1info = isSelected ? $("#p2") : set;
+		let idColor = calculationsColors(p1info, playerPok, baseName, true);
 		if (speCheck && ohkoCheck){
 			oppMons[i].className = `trainer-pok right-side mon-speed-${idColor.speed} mon-dmg-${idColor.code}`;
 		}

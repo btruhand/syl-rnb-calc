@@ -241,15 +241,10 @@ function calculationsColors(p1info, p2, p1NameOverride, swapSides) {
 	p2 = damageResults[1][0].attacker;
 	p1.maxDamages = [];
 	p2.maxDamages = [];
+	// calc.calculate already resolves final speed (boosts, Tailwind, items, status, Unburden
+	// when abilityOn, etc.), so compare the returned attackers' speeds directly.
 	var p1s = p1.stats.spe;
 	var p2s = p2.stats.spe;
-
-	// unburden change
-	var p1AbilityToggle = $("#p1").find(".abilityToggle").is(":checked");
-
-	if (p1.ability == "Unburden" && !p1AbilityToggle) {
-		p1s = p1s / 2;
-	}
 
 	//Faster Tied Slower
 	var isTrickRoom = p1field.isTrickRoom;
