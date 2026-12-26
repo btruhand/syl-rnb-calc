@@ -699,7 +699,7 @@ $(".set-selector").change(function () {
 		}
 		updateDoublesTypeLabel();
 	} else {
-		if (!window.pageInitializing && isPlayerTeamLockOn()) {
+		if (!window.pageInitializing && isPlayerTeamLockOn() && CURRENT_PLAYER_SET !== SKIP_PLAYER_TEAM_SAVE_SET) {
 			savePlayerTeamState(CURRENT_PLAYER_SET);
 		}
 		topPokemonIcon(fullSetName, $("#p1mon")[0])
@@ -1846,6 +1846,8 @@ var TEAM_CONTAINERS = ['team-poke-list', 'team-slot-2'];
 // Cleared whenever the opposing trainer changes.
 var PLAYER_TEAM_LOCK_STATES = {};
 var CURRENT_PLAYER_SET = null;
+// Set while an imported set is being re-rendered so the lock doesn't save its stale fields back.
+var SKIP_PLAYER_TEAM_SAVE_SET = null;
 
 function isPlayerTeamLockOn() {
 	return $("#lock-team-state-btn").hasClass("locked");
@@ -1924,6 +1926,23 @@ function clearPlayerTeamLockStates() {
 function untrackPlayerTeamState(setId) {
 	if (!setId) return;
 	delete PLAYER_TEAM_LOCK_STATES[setId];
+}
+
+// Imports replace set data, so locked battle state must not override the imported set. Clear the
+// tracked state and re-render the selected team mon from its set; otherwise the stale fields are
+// saved straight back into the lock state on the next team switch.
+function resetPlayerTeamLockStateForImport() {
+	if (!isPlayerTeamLockOn()) return;
+	clearPlayerTeamLockStates();
+	if (!CURRENT_PLAYER_SET || !isPlayerTeamSet(CURRENT_PLAYER_SET)) return;
+	SKIP_PLAYER_TEAM_SAVE_SET = CURRENT_PLAYER_SET;
+	// Without a current HP the set render restores full HP instead of carrying over the stale percent.
+	$('#p1 .current-hp').removeAttr('data-set');
+	try {
+		$('.player').change();
+	} finally {
+		SKIP_PLAYER_TEAM_SAVE_SET = null;
+	}
 }
 
 function addBoxed(poke) {

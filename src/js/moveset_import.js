@@ -577,6 +577,7 @@ function addSets(pokes, name) {
 		// pinned rather than inherited from key order.
 		saveBoxOrder();
 		$(allPokemon("#importedSetsOptions")).css("display", "inline");
+		resetPlayerTeamLockStateForImport();
 	} else {
 		alert("No sets imported, please check your syntax and try again");
 	}
