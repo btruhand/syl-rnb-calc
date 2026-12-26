@@ -1428,6 +1428,22 @@ table.field {
 	gap: 16px;
 }
 
+#lock-team-state-btn {
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	font-size: 1em;
+	line-height: 1;
+	vertical-align: middle;
+}
+
+#lock-team-state-btn:hover {
+	opacity: 0.75;
+}
+
 /* Sits below the team slots instead of beside the Team heading, where it was close enough to the
    first row of sprites to catch stray clicks. The top margin keeps that distance from the sprites,
    and the Team/Box legend stays free for the search field. */

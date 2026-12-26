@@ -109,4 +109,5 @@ const BJIR_CHANGELOG = [
 	new ChangelogLine(1, 10, 3, "Fix: Opposing mon color coding and speed border not always correctly using the selected mon's current battle information e.g. item, status etc."),
 	new ChangelogLine(1, 10, 4, "Feature: Add 1/3 fraction above the HP bar and to the calculator. Calculator 1/3 fraction button is mapped to Option/Alt+7 keyboard shortcut"),
 	new ChangelogLine(1, 10, 5, "Feature: Add 'Remove your mons' button to remove all Pokémon copied from your side into the opposing team for this session. Shorten 'Copy your mon to enemy team' button to 'Copy your mon'"),
+	new ChangelogLine(1, 10, 6, "Feature: Add a lock button beside the player Team heading to keep each team Pokémon's level, HP, stat changes/drops, status, and item across team switches until the opposing trainer changes"),
 ];

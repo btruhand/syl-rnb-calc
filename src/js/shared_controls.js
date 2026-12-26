@@ -690,6 +690,7 @@ $(".set-selector").change(function () {
 		}
 
 		if (trainerChanged) {
+			clearPlayerTeamLockStates();
 			CURRENT_GAUNTLET_TRAINERS = getGauntletTrainers(fullSetName);
 			var slotHtml = buildOppRosterHtml();
 			$('.trainer-pok-list-opposing').html(slotHtml.slot1);
@@ -698,6 +699,9 @@ $(".set-selector").change(function () {
 		}
 		updateDoublesTypeLabel();
 	} else {
+		if (!window.pageInitializing && isPlayerTeamLockOn()) {
+			savePlayerTeamState(CURRENT_PLAYER_SET);
+		}
 		topPokemonIcon(fullSetName, $("#p1mon")[0])
 	}
 	var setIndex = $(this).prop('title');
@@ -882,11 +886,19 @@ $(".set-selector").change(function () {
 		calcStats(pokeObj);
 		abilityObj.change();
 		itemObj.change();
+		if (!$(this).hasClass('opposing')) {
+			if (!window.pageInitializing && isPlayerTeamLockOn() && isPlayerTeamSet(fullSetName)) {
+				applyPlayerTeamState(PLAYER_TEAM_LOCK_STATES[fullSetName]);
+			}
+		}
 		refreshCritRateLabels();
 		if (pokemon.gender === "N") {
 			pokeObj.find(".gender").parent().hide();
 			pokeObj.find(".gender").val("");
 		} else pokeObj.find(".gender").parent().show();
+	}
+	if (!$(this).hasClass('opposing')) {
+		CURRENT_PLAYER_SET = fullSetName;
 	}
 	// Refresh after the form reflects the newly selected set (including item-driven status),
 	// so color coding never runs against the previous mon's fields.
@@ -1830,6 +1842,90 @@ function get_trainer_names() {
 var BOX_CONTAINERS = ['box-poke-list', 'box-poke-list2'];
 var TEAM_CONTAINERS = ['team-poke-list', 'team-slot-2'];
 
+// Live battle state kept per player Team Pokemon while the Team lock button is on.
+// Cleared whenever the opposing trainer changes.
+var PLAYER_TEAM_LOCK_STATES = {};
+var CURRENT_PLAYER_SET = null;
+
+function isPlayerTeamLockOn() {
+	return $("#lock-team-state-btn").hasClass("locked");
+}
+
+function isPlayerTeamSet(setId) {
+	if (!setId) return false;
+	for (var i = 0; i < TEAM_CONTAINERS.length; i++) {
+		var container = document.getElementById(TEAM_CONTAINERS[i]);
+		if (!container) continue;
+		var mons = container.getElementsByClassName("trainer-pok");
+		for (var j = 0; j < mons.length; j++) {
+			if (mons[j].getAttribute("data-id") === setId) return true;
+		}
+	}
+	return false;
+}
+
+function capturePlayerTeamState() {
+	var $poke = $("#p1");
+	var state = {
+		boosts: [],
+		statDrops: [],
+		level: $poke.find(".level").val(),
+		item: $poke.find(".item").val(),
+		status: $poke.find(".status").val(),
+		toxicCounter: $poke.find(".toxic-counter").val(),
+		currentHp: $poke.find(".current-hp").val()
+	};
+	$poke.find(".boost").each(function () {
+		state.boosts.push($(this).val());
+	});
+	$poke.find(".stat-drops").each(function () {
+		state.statDrops.push($(this).val());
+	});
+	return state;
+}
+
+function applyPlayerTeamState(state) {
+	if (!state) return;
+	var $poke = $("#p1");
+	if (state.level !== undefined) {
+		$poke.find(".level").val(state.level);
+		calcStats($poke);
+		calcHP($poke);
+	}
+	$poke.find(".boost").each(function (i) {
+		if (state.boosts[i] !== undefined) $(this).val(state.boosts[i]);
+	});
+	$poke.find(".stat-drops").each(function (i) {
+		if (state.statDrops[i] !== undefined) $(this).val(state.statDrops[i]);
+	});
+	var $item = $poke.find(".item");
+	$item.val(state.item || "");
+	if ($item.val() === null) $item.val("");
+	$item.trigger("change");
+	$poke.find(".status").val(state.status || "Healthy").change();
+	$poke.find(".toxic-counter").val(state.toxicCounter || "1");
+	var max = Number($poke.find(".max-hp").text());
+	var current = Number(state.currentHp);
+	if (isNaN(current)) current = max;
+	current = Math.max(0, Math.min(current, max));
+	$poke.find(".current-hp").val(current);
+	calcPercentHP($poke, max, current);
+}
+
+function savePlayerTeamState(setId) {
+	if (!setId || !isPlayerTeamSet(setId)) return;
+	PLAYER_TEAM_LOCK_STATES[setId] = capturePlayerTeamState();
+}
+
+function clearPlayerTeamLockStates() {
+	PLAYER_TEAM_LOCK_STATES = {};
+}
+
+function untrackPlayerTeamState(setId) {
+	if (!setId) return;
+	delete PLAYER_TEAM_LOCK_STATES[setId];
+}
+
 function addBoxed(poke) {
 	if (document.getElementById(`${poke.name}${poke.nameProp}`)) {
 		//nothing to do it already exist
@@ -2563,6 +2659,10 @@ function sortBoxes(compare) {
 // been holding, so a team that was pulled out of a sorted box goes back sorted. Mons in the trash
 // are left where they are: the trash is a pending deletion, not a parking spot.
 function returnTeamToBox() {
+	var teamMons = document.querySelectorAll('#team-poke-list .trainer-pok, #team-slot-2 .trainer-pok');
+	for (var i = 0; i < teamMons.length; i++) {
+		untrackPlayerTeamState(teamMons[i].dataset.id);
+	}
 	writeBoxOrder(boxMembers, function (img, container) {
 		return alreadyInBox(img, container) || TEAM_CONTAINERS.includes(img.parentNode.id);
 	});
@@ -2593,6 +2693,7 @@ function drop(ev) {
 
 	// Dropping into Team or the trash takes a mon out of its box without disturbing the mons left
 	// behind, so only drops that land in a box are worth re-saving.
+	var source = pokeDragged.parentNode ? pokeDragged.parentNode.id : null;
 	var destination = null;
 	if (ev.target.classList.contains("dropzone")) {
 		pokeDragged.parentNode.removeChild(pokeDragged);
@@ -2617,6 +2718,9 @@ function drop(ev) {
 		destination = ev.target.parentNode.id;
 	}
 	if (BOX_CONTAINERS.includes(destination)) saveBoxOrder();
+	if (destination && TEAM_CONTAINERS.includes(source) && !TEAM_CONTAINERS.includes(destination)) {
+		untrackPlayerTeamState(pokeDragged.dataset.id);
+	}
 	ev.target.classList.remove('over');
 }
 
@@ -3182,6 +3286,7 @@ $(document).ready(function () {
 		if (BOX_CONTAINERS.includes(target.parentNode.id)) {
 			document.getElementById('team-poke-list').appendChild(target);
 		} else {
+			untrackPlayerTeamState(target.dataset.id);
 			// back to the box it belongs to, at the slot it has been holding
 			writeBoxOrder(boxMembers, function (img, container) {
 				return alreadyInBox(img, container) || img === target;
@@ -3327,4 +3432,12 @@ $("#sort-by-name-btn").click(function () {
 
 $("#return-team-btn").click(function () {
 	returnTeamToBox();
+});
+
+$("#lock-team-state-btn").click(function () {
+	var locked = !$(this).hasClass("locked");
+	$(this).toggleClass("locked", locked).attr("aria-pressed", locked ? "true" : "false");
+	$(this).text(locked ? "\uD83D\uDD12" : "\uD83D\uDD13");
+	clearPlayerTeamLockStates();
+	if (locked) savePlayerTeamState(CURRENT_PLAYER_SET);
 });
