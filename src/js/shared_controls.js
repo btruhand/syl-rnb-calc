@@ -2144,6 +2144,46 @@ $(document).on('click', '#copy-player-to-opp', function () {
 	updateOppPoksDraggability();
 });
 
+// Remove every copied player's Pokémon from the opposing team (slot 1 and slot 2),
+// along with the session-only setdex entries the copy handler created.
+$(document).on('click', '#remove-player-mons-from-opp', function () {
+	var $copied = $('img.trainer-pok.right-side[data-copied="1"]');
+	if (!$copied.length) return;
+
+	var selected = $('.opposing').val();
+	var removedSelected = false;
+	$copied.each(function () {
+		var dataId = $(this).attr('data-id') || '';
+		if (dataId === selected) removedSelected = true;
+		var parenIdx = dataId.indexOf(' (');
+		if (parenIdx !== -1) {
+			var speciesName = dataId.substring(0, parenIdx);
+			var setKey = dataId.substring(parenIdx + 2, dataId.length - 1);
+			if (setdex[speciesName]) {
+				delete setdex[speciesName][setKey];
+				if (!Object.keys(setdex[speciesName]).length) delete setdex[speciesName];
+			}
+		}
+		$(this).remove();
+	});
+
+	if (removedSelected) {
+		var $next = $('img.trainer-pok.right-side').first();
+		if ($next.length) {
+			$next.trigger('click');
+		} else {
+			var fallback = $('#p1 input.set-selector').val();
+			if (fallback) {
+				$('.opposing').val(fallback);
+				$('.opposing').change();
+				$('.opposing .select2-chosen').text(fallback);
+			}
+		}
+	}
+	colorCodeUpdateOpposing();
+	updateOppPoksDraggability();
+});
+
 $(document).on('click', '.left-side', function () {
 	var set = $(this).attr('data-id');
 	topPokemonIcon(set, $("#p1mon")[0])
