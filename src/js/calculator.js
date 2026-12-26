@@ -256,7 +256,7 @@
 			return;
 		}
 		if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
-			var fractionMatch = /^(?:Digit|Numpad)([1-6])$/.exec(code || '');
+			var fractionMatch = /^(?:Digit|Numpad)([1-7])$/.exec(code || '');
 			if (fractionMatch) {
 				if ($calculator.prop('hidden')) return;
 				ev.preventDefault();

@@ -217,7 +217,7 @@ function drawHealthBar(poke, max, current) {
 	healthbar.css("background", "linear-gradient(to right, " + fillColor + " " + fillPercent + "%, white 0%");
 	updateHPFractions(poke, max);
 }
-var HP_FRACTION_DENOMINATORS = [32, 16, 8, 6, 4, 2];
+var HP_FRACTION_DENOMINATORS = [32, 16, 8, 6, 4, 3, 2];
 
 function computeHPFraction(hp, denominator) {
 	return Math.floor(Number(hp) / denominator);
