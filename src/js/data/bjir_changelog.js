@@ -111,5 +111,6 @@ const BJIR_CHANGELOG = [
 	new ChangelogLine(1, 10, 5, "Feature: Add 'Remove your mons' button to remove all Pokémon copied from your side into the opposing team for this session. Shorten 'Copy your mon to enemy team' button to 'Copy your mon'"),
 	new ChangelogLine(1, 10, 6, "Feature: Add a lock button beside the player Team heading to keep each team Pokémon's level, HP, stat changes/drops, status, and item across team switches until the opposing trainer changes"),
 	new ChangelogLine(1, 10, 7, "Fix: Importing a Pokémon while Team lock is on resets tracked battle state so the imported set takes precedence"),
-	new ChangelogLine(1, 11, 0, "Feature: Add item sprites on pokemon holding said items"),
+	new ChangelogLine(1, 11, 0, "Feature: Add item sprites on pokemon holding said items. Not all item sprites have been downloaded, only those that are meant to be used by held items (player and AI team) are."),
+	new ChangelogLine(1, 11, 1, "Fix: Unfocusing from pokemon in team when lock is on no longer resets the item to their original state."),
 ];

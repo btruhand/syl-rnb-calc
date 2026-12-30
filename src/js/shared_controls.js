@@ -1928,11 +1928,13 @@ function savePlayerTeamState(setId) {
 
 function clearPlayerTeamLockStates() {
 	PLAYER_TEAM_LOCK_STATES = {};
+	refreshPlayerItemSprites();
 }
 
 function untrackPlayerTeamState(setId) {
 	if (!setId) return;
 	delete PLAYER_TEAM_LOCK_STATES[setId];
+	refreshPlayerItemSprites();
 }
 
 // Imports replace set data, so locked battle state must not override the imported set. Clear the
@@ -2058,7 +2060,9 @@ function refreshPlayerItemSprites() {
 	var selectedPlayer = $(".player").val();
 	$(".trainer-pok.left-side").each(function () {
 		var set = $(this).attr("data-id");
-		setPokemonItemSprite(this, set === selectedPlayer ? item : itemFromSetDataId(set));
+		var setItem = isPlayerTeamLockOn() && PLAYER_TEAM_LOCK_STATES[set]
+			? PLAYER_TEAM_LOCK_STATES[set].item : itemFromSetDataId(set);
+		setPokemonItemSprite(this, set === selectedPlayer ? item : setItem);
 	});
 	refreshTargetItemSprite("PLAYER", item);
 }
