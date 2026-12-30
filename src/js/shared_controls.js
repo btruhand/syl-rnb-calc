@@ -185,8 +185,17 @@ function calcStats(poke) {
 	}
 }
 
+function hpPercentOf(current, max) {
+	max = Number(max);
+	current = Number(current);
+	if (!(max > 0) || isNaN(current)) return 100;
+	return Math.max(0, Math.min(100, 100 * current / max));
+}
+function currentHPFromPercent(percent, max) {
+	return Math.round(Number(isNaN(percent) ? 100 : percent) * Number(max) / 100);
+}
 function calcCurrentHP(poke, max, percent, skipDraw) {
-	var current = Math.round(Number(percent) * Number(max) / 100);
+	var current = currentHPFromPercent(percent, max);
 	poke.find(".current-hp").val(current);
 	if (!skipDraw) drawHealthBar(poke, max, current);
 	return current;
@@ -195,7 +204,7 @@ function calcPercentHP(poke, max, current, skipDraw) {
 	var percent = Math.round(100 * Number(current) / Number(max));
 	if (percent === 0 && current > 0) {
 		percent = 1;
-	} else if (percent === 100 & current < max) {
+	} else if (percent === 100 && current < max) {
 		percent = 99;
 	}
 
@@ -1357,7 +1366,7 @@ function calcHP(poke) {
 	var $currentHP = poke.find(".current-hp");
 	var prevCurrentHP = $currentHP.attr('data-set') ? Math.min(Number($currentHP.val()), prevMaxHP) : prevMaxHP;
 	// NOTE: poke.find(".percent-hp").val() is a rounded value!
-	var prevPercentHP = 100 * prevCurrentHP / prevMaxHP;
+	var prevPercentHP = hpPercentOf(prevCurrentHP, prevMaxHP);
 
 	$maxHP.text(total);
 	$maxHP.attr('data-prev', total);
@@ -1937,21 +1946,127 @@ function untrackPlayerTeamState(setId) {
 	refreshPlayerItemSprites();
 }
 
+function parseSetDataId(dataId) {
+	if (!dataId) return null;
+	var parenIdx = dataId.lastIndexOf(" (");
+	return {
+		name: parenIdx === -1 ? dataId : dataId.substring(0, parenIdx),
+		setName: parenIdx === -1 ? "" : dataId.substring(parenIdx + 2, dataId.length - 1)
+	};
+}
+
+function setFromSetDataId(dataId) {
+	var ids = parseSetDataId(dataId);
+	if (!ids) return null;
+	if ($("#randoms").prop("checked")) {
+		return typeof randdex !== "undefined" && randdex ? randdex[ids.name] : null;
+	}
+	var sets = typeof setdex !== "undefined" && setdex ? setdex[ids.name] : null;
+	return sets && sets[ids.setName] ? sets[ids.setName] : null;
+}
+
+function playerItemOptionExists(item) {
+	if (!item) return false;
+	return $("#p1 .item option").filter(function () {
+		return this.value === item;
+	}).length > 0;
+}
+
+// Default locked state for a team mon that isn't currently loaded into #p1. Mirrors the set
+// defaults applied by the .set-selector change handler: set level/item, healthy status (or the
+// status an orb auto-applies), no boosts/drops, and the currently displayed mon's HP percentage
+// applied to this mon's max HP so the first visit matches the calculator's normal carry-over.
+function defaultPlayerTeamStateForSet(setId) {
+	var state = {
+		boosts: [],
+		statDrops: [],
+		level: "100",
+		item: "",
+		status: "Healthy",
+		toxicCounter: "1",
+		currentHp: undefined
+	};
+	var i;
+	for (i = 0; i < $("#p1 .boost").length; i++) state.boosts.push("0");
+	for (i = 0; i < $("#p1 .stat-drops").length; i++) state.statDrops.push("1");
+	var ids = parseSetDataId(setId);
+	var set = setFromSetDataId(setId);
+	var isRandoms = $("#randoms").prop("checked");
+	if (set) {
+		if (set.level !== undefined) state.level = String(set.level);
+		var item = isRandoms ? (set.items && set.items[0]) : set.item;
+		state.item = playerItemOptionExists(item) ? item : "";
+	}
+	if (state.item === "Flame Orb") state.status = "Burned";
+	else if (state.item === "Toxic Orb") state.status = "Badly Poisoned";
+	if (set && ids && pokedex && pokedex[ids.name]) {
+		var baseHp = pokedex[ids.name].bs.hp;
+		var ov = typeof getOverrides === "function" ? getOverrides()[ids.name] : null;
+		if (ov && ov.bs && ov.bs.hp !== undefined) baseHp = ov.bs.hp;
+		var level = Math.floor(Number(state.level)) || 100;
+		var iv = set.ivs && set.ivs.hp !== undefined ? set.ivs.hp : 31;
+		var ev = set.evs && set.evs.hp !== undefined ? set.evs.hp : 0;
+		var maxHp = calc.calcStat(gen, "hp", baseHp, iv, ev, level);
+		// Read the displayed #p1 ratio directly. data-prev/data-set are calcHP's DOM
+		// recalculation bookkeeping for the loaded mon, not the displayed HP state we're
+		// carrying over to seed a different mon.
+		var $p1 = $("#p1");
+		var prevMax = Number($p1.find(".max-hp").text());
+		var prevCurrent = Number($p1.find(".current-hp").val());
+		if (maxHp > 0) {
+			var percent = hpPercentOf(prevCurrent, prevMax);
+			state.currentHp = currentHPFromPercent(percent, maxHp);
+		}
+	}
+	return state;
+}
+
+// Seed a team mon's state as soon as it is in Team while lock is on, so the first visit uses its
+// original values instead of calcHP carrying over the previous mon's HP percentage. The currently
+// displayed mon captures its live form; every other team mon gets its set defaults.
+function seedPlayerTeamLockStateForSet(setId) {
+	if (!isPlayerTeamLockOn() || !setId || !isPlayerTeamSet(setId)) return false;
+	if (PLAYER_TEAM_LOCK_STATES[setId]) return false;
+	if (setId === $(".player").val()) {
+		PLAYER_TEAM_LOCK_STATES[setId] = capturePlayerTeamState();
+	} else {
+		PLAYER_TEAM_LOCK_STATES[setId] = defaultPlayerTeamStateForSet(setId);
+	}
+	return true;
+}
+
+function seedPlayerTeamLockStates() {
+	if (!isPlayerTeamLockOn()) return;
+	var seeded = false;
+	for (var i = 0; i < TEAM_CONTAINERS.length; i++) {
+		var container = document.getElementById(TEAM_CONTAINERS[i]);
+		if (!container) continue;
+		var mons = container.getElementsByClassName("trainer-pok");
+		for (var j = 0; j < mons.length; j++) {
+			if (seedPlayerTeamLockStateForSet(mons[j].getAttribute("data-id"))) seeded = true;
+		}
+	}
+	if (seeded) refreshPlayerItemSprites();
+}
+
 // Imports replace set data, so locked battle state must not override the imported set. Clear the
 // tracked state and re-render the selected team mon from its set; otherwise the stale fields are
-// saved straight back into the lock state on the next team switch.
+// saved straight back into the lock state on the next team switch. Re-seed the team afterwards so
+// first visits still use each mon's set defaults.
 function resetPlayerTeamLockStateForImport() {
 	if (!isPlayerTeamLockOn()) return;
 	clearPlayerTeamLockStates();
-	if (!CURRENT_PLAYER_SET || !isPlayerTeamSet(CURRENT_PLAYER_SET)) return;
-	SKIP_PLAYER_TEAM_SAVE_SET = CURRENT_PLAYER_SET;
-	// Without a current HP the set render restores full HP instead of carrying over the stale percent.
-	$('#p1 .current-hp').removeAttr('data-set');
-	try {
-		$('.player').change();
-	} finally {
-		SKIP_PLAYER_TEAM_SAVE_SET = null;
+	if (CURRENT_PLAYER_SET && isPlayerTeamSet(CURRENT_PLAYER_SET)) {
+		SKIP_PLAYER_TEAM_SAVE_SET = CURRENT_PLAYER_SET;
+		// Without a current HP the set render restores full HP instead of carrying over the stale percent.
+		$('#p1 .current-hp').removeAttr('data-set');
+		try {
+			$('.player').change();
+		} finally {
+			SKIP_PLAYER_TEAM_SAVE_SET = null;
+		}
 	}
+	seedPlayerTeamLockStates();
 }
 
 function addBoxed(poke) {
@@ -2039,12 +2154,10 @@ function setPokemonItemSprite(img, itemName) {
 }
 
 function itemFromSetDataId(dataId) {
-	if (!dataId) return "";
-	var parenIdx = dataId.lastIndexOf(" (");
-	var name = parenIdx === -1 ? dataId : dataId.substring(0, parenIdx);
-	var setName = parenIdx === -1 ? "" : dataId.substring(parenIdx + 2, dataId.length - 1);
-	var sets = typeof setdex !== "undefined" && setdex ? setdex[name] : null;
-	var set = sets && sets[setName];
+	var ids = parseSetDataId(dataId);
+	if (!ids) return "";
+	var sets = typeof setdex !== "undefined" && setdex ? setdex[ids.name] : null;
+	var set = sets && sets[ids.setName];
 	return set && set.item ? set.item : "";
 }
 
@@ -2854,6 +2967,10 @@ function drop(ev) {
 	if (destination && TEAM_CONTAINERS.includes(source) && !TEAM_CONTAINERS.includes(destination)) {
 		untrackPlayerTeamState(pokeDragged.dataset.id);
 	}
+	if (destination && TEAM_CONTAINERS.includes(destination) &&
+		seedPlayerTeamLockStateForSet(pokeDragged.dataset.id)) {
+		refreshPlayerItemSprites();
+	}
 	ev.target.classList.remove('over');
 }
 
@@ -3420,6 +3537,7 @@ $(document).ready(function () {
 		var host = spriteHost(target);
 		if (BOX_CONTAINERS.includes(host.parentNode.id)) {
 			document.getElementById('team-poke-list').appendChild(host);
+			if (seedPlayerTeamLockStateForSet(target.dataset.id)) refreshPlayerItemSprites();
 		} else {
 			untrackPlayerTeamState(target.dataset.id);
 			// back to the box it belongs to, at the slot it has been holding
@@ -3574,5 +3692,8 @@ $("#lock-team-state-btn").click(function () {
 	$(this).toggleClass("locked", locked).attr("aria-pressed", locked ? "true" : "false");
 	$(this).text(locked ? "\uD83D\uDD12" : "\uD83D\uDD13");
 	clearPlayerTeamLockStates();
-	if (locked) savePlayerTeamState(CURRENT_PLAYER_SET);
+	if (locked) {
+		seedPlayerTeamLockStates();
+		savePlayerTeamState(CURRENT_PLAYER_SET);
+	}
 });
