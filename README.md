@@ -1,8 +1,8 @@
-# Syl R&B Calc
+# Bjir1998 R&B Calc
 
-This is a fork of the damage calculator for Pokemon Run and Bun, created by dekzeh. It adds configurable AI move prediction percentages, a range visualizer tool, as well as many quality of life changes and bug fixes. The working version is hosted [here](https://rnbcalc.sylmar.dev).
+This is a fork of the damage calculator for Pokemon Run and Bun, created by dekzeh. It adds configurable AI move prediction percentages, a range visualizer tool, as well as many quality of life changes and bug fixes. The working version is hosted [here](https://rnb-calc-bjir.wandering-salad-a09f.workers.dev/).
 
-*This project is a fork of [dekzeh/calc](https://github.com/dekzeh/calc) which itself is a fork of [smogon/damage-calc](https://github.com/smogon/damage-calc), they are linked here if you'd like to see those.*
+*This project is a fork of [SylmarDev/syl-rnb-calc](https://github.com/SylmarDev/syl-rnb-calc) which itself is a fork of [dekzeh/calc](https://github.com/dekzeh/calc), they are linked here if you'd like to see those.*
 
 - **Interested in helping the project? Read [CONTRIBUTING.md](CONTRIBUTING.md)**
 - License: [LICENSE](LICENSE)
