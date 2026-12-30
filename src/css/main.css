@@ -248,6 +248,35 @@ body {
 	outline-color: #1abc9c;
 }
 
+.mon-sprite-wrap {
+	position: relative;
+	display: inline-block;
+	width: max-content;
+	vertical-align: middle;
+}
+
+.mon-sprite-wrap > img {
+	display: block;
+}
+
+.mon-sprite-wrap.trainer-pok-wrap {
+	margin-right: 10px;
+}
+
+.mon-sprite-wrap > .trainer-pok {
+	margin-right: 0;
+}
+
+.item-sprite {
+	position: absolute;
+	right: 1px;
+	bottom: 0;
+	width: 16px;
+	height: 16px;
+	pointer-events: none;
+	z-index: 1;
+}
+
 .wrapper {
 	position: relative;
 	padding: 0 1em;
@@ -722,6 +751,9 @@ button svg {
 .poke-info span {
 	display: inline-block;
 	width: 2.5em;
+}
+.poke-info span.mon-sprite-wrap {
+	width: max-content;
 }
 .poke-info input[type="number"] {
 	display: inline-block;

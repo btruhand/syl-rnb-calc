@@ -516,7 +516,8 @@ function updateDex(customsets) {
 				name: pokemon,
 				nameProp: moveset,
 				containerId: customsets[pokemon][moveset].containerId,
-				boxIndex: customsets[pokemon][moveset].boxIndex
+				boxIndex: customsets[pokemon][moveset].boxIndex,
+				item: customsets[pokemon][moveset].item
 			});
 		}
 	}

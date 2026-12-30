@@ -541,9 +541,9 @@ $(document).ready(function () {
 
 			// set display to none if query doesn't match
 			if (q.length === 0 || haystack.indexOf(q) !== -1) {
-				this.style.display = '';
+				spriteHost(this).style.display = '';
 			} else {
-				this.style.display = 'none';
+				spriteHost(this).style.display = 'none';
 			}
 		});
 	});

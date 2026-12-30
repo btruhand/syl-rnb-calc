@@ -571,6 +571,12 @@ $(".item").change(function () {
 	}
 });
 
+$(document).on("change keyup", ".item", function () {
+	var side = $(this).closest(".poke-info").attr("id");
+	if (side === "p1") refreshPlayerItemSprites();
+	else if (side === "p2") refreshOpponentItemSprites();
+});
+
 function smogonAnalysis(pokemonName) {
 	var generation = ["rb", "gs", "rs", "dp", "bw", "xy", "sm", "ss", "sv"][gen - 1];
 	return "https://smogon.com/dex/" + generation + "/pokemon/" + pokemonName.toLowerCase() + "/";
@@ -902,6 +908,7 @@ $(".set-selector").change(function () {
 	}
 	// Refresh after the form reflects the newly selected set (including item-driven status),
 	// so color coding never runs against the previous mon's fields.
+	refreshItemSprites();
 	colorCodeUpdate();
 	window.NO_CALC = false;
 });
@@ -1946,8 +1953,10 @@ function resetPlayerTeamLockStateForImport() {
 }
 
 function addBoxed(poke) {
-	if (document.getElementById(`${poke.name}${poke.nameProp}`)) {
-		//nothing to do it already exist
+	var existing = document.getElementById(`${poke.name}${poke.nameProp}`);
+	if (existing) {
+		// Re-imports can change the set's item without rebuilding the box.
+		setPokemonItemSprite(existing, poke.item);
 		return
 	}
 	var newPoke = document.createElement("img");
@@ -1958,6 +1967,7 @@ function addBoxed(poke) {
 	newPoke.addEventListener("dragstart", dragstart_handler);
 	var containerId = BOX_CONTAINERS.includes(poke.containerId) ? poke.containerId : 'box-poke-list';
 	document.getElementById(containerId).appendChild(newPoke);
+	setPokemonItemSprite(newPoke, poke.item);
 }
 
 // Sets saved before boxIndex existed sort last, which leaves them in the insertion order they
@@ -1975,6 +1985,100 @@ function getSrcImgPokemon(poke) {
 	// '%' (Zygarde-10%), ':' (Type: Null) and spaces don't break the request.
 	var spriteName = poke.name == "Aegislash-Shield" ? "Aegislash" : encodeURIComponent(poke.name);
 	return `https://raw.githubusercontent.com/May8th1995/sprites/master/${spriteName}.png`
+}
+
+var ITEM_SPRITE_PATH = "calc/sprites/items/";
+
+function itemSpriteId(itemName) {
+	return itemName ? String(itemName).toLowerCase().replace(/[^a-z0-9]/g, "") : "";
+}
+
+// The item overlay lives next to the sprite inside a positioned wrapper. All DOM movement of
+// Pokémon sprites must move the wrapper when there is one; itemless sprites stay bare imgs.
+function spriteHost(node) {
+	if (node && node.parentNode && node.parentNode.classList && node.parentNode.classList.contains("mon-sprite-wrap")) {
+		return node.parentNode;
+	}
+	return node;
+}
+
+function ensureSpriteWrapper(img) {
+	var parent = img.parentNode;
+	if (parent && parent.classList && parent.classList.contains("mon-sprite-wrap")) return parent;
+	var wrap = document.createElement("span");
+	wrap.className = img.classList.contains("trainer-pok") ? "mon-sprite-wrap trainer-pok-wrap" : "mon-sprite-wrap";
+	parent.insertBefore(wrap, img);
+	wrap.appendChild(img);
+	return wrap;
+}
+
+function setPokemonItemSprite(img, itemName) {
+	if (!img) return;
+	var itemId = itemSpriteId(itemName);
+	var parent = img.parentNode;
+	var overlay = parent && parent.classList && parent.classList.contains("mon-sprite-wrap")
+		? parent.querySelector(".item-sprite") : null;
+	if (!itemId) {
+		if (overlay) overlay.remove();
+		return;
+	}
+	var wrap = ensureSpriteWrapper(img);
+	if (!overlay) {
+		overlay = document.createElement("img");
+		overlay.className = "item-sprite";
+		overlay.alt = "";
+		overlay.draggable = false;
+		overlay.addEventListener("error", function () { this.remove(); });
+		wrap.appendChild(overlay);
+	}
+	overlay.title = itemName;
+	var src = ITEM_SPRITE_PATH + itemId + ".png";
+	if (overlay.getAttribute("src") !== src) overlay.src = src;
+}
+
+function itemFromSetDataId(dataId) {
+	if (!dataId) return "";
+	var parenIdx = dataId.lastIndexOf(" (");
+	var name = parenIdx === -1 ? dataId : dataId.substring(0, parenIdx);
+	var setName = parenIdx === -1 ? "" : dataId.substring(parenIdx + 2, dataId.length - 1);
+	var sets = typeof setdex !== "undefined" && setdex ? setdex[name] : null;
+	var set = sets && sets[setName];
+	return set && set.item ? set.item : "";
+}
+
+function refreshTargetItemSprite(side, item) {
+	if (!window.RangeCompare || !window.RangeCompare.targetSide || window.RangeCompare.targetSide !== side) return;
+	setPokemonItemSprite(document.getElementById("targetSpr"), item);
+}
+
+function refreshPlayerItemSprites() {
+	if (!document.getElementById("p1")) return;
+	var item = $("#p1 .item").val() || "";
+	setPokemonItemSprite(document.getElementById("p1mon"), item);
+	var selectedPlayer = $(".player").val();
+	$(".trainer-pok.left-side").each(function () {
+		var set = $(this).attr("data-id");
+		setPokemonItemSprite(this, set === selectedPlayer ? item : itemFromSetDataId(set));
+	});
+	refreshTargetItemSprite("PLAYER", item);
+}
+
+function refreshOpponentItemSprites() {
+	if (!document.getElementById("p2")) return;
+	var item = $("#p2 .item").val() || "";
+	setPokemonItemSprite(document.getElementById("p2mon"), item);
+	var selectedOpponent = $(".opposing").val();
+	$(".trainer-pok.right-side").each(function () {
+		var set = $(this).attr("data-id");
+		if (!set) return;
+		setPokemonItemSprite(this, set === selectedOpponent ? item : itemFromSetDataId(set));
+	});
+	refreshTargetItemSprite("OPPONENT", item);
+}
+
+function refreshItemSprites() {
+	refreshPlayerItemSprites();
+	refreshOpponentItemSprites();
 }
 
 function extractTrainerName(monAndTrainer) {
@@ -2255,6 +2359,7 @@ $(document).on('click', '#copy-player-to-opp', function () {
 	var imgHtml = `<img class="trainer-pok right-side" src="${spriteBase}${encodeURIComponent(pokName)}.png" data-id="${dataId}" data-copied="1" title="[0]${dataId}">`;
 
 	$('.trainer-pok-list-opposing').append(imgHtml);
+	refreshOpponentItemSprites();
 	colorCodeUpdateOpposing();
 	updateOppPoksDraggability();
 });
@@ -2295,6 +2400,7 @@ $(document).on('click', '#remove-player-mons-from-opp', function () {
 			}
 		}
 	}
+	refreshOpponentItemSprites();
 	colorCodeUpdateOpposing();
 	updateOppPoksDraggability();
 });
@@ -2603,7 +2709,8 @@ function setFromPokeImg(customsets, pokeImg) {
 }
 
 function storedBoxOf(customsets, pokeImg) {
-	var parentId = pokeImg.parentNode && pokeImg.parentNode.id;
+	var host = spriteHost(pokeImg);
+	var parentId = host.parentNode && host.parentNode.id;
 	if (BOX_CONTAINERS.includes(parentId)) return parentId;
 	var set = setFromPokeImg(customsets, pokeImg);
 	return set && BOX_CONTAINERS.includes(set.containerId) ? set.containerId : BOX_CONTAINERS[0];
@@ -2615,10 +2722,10 @@ function storedBoxOf(customsets, pokeImg) {
 function boxMembers(customsets, containerId) {
 	var all = Array.from(document.querySelectorAll(".trainer-pok.left-side"));
 	var members = all.filter(function (img) {
-		return img.parentNode.id === containerId;
+		return spriteHost(img).parentNode.id === containerId;
 	});
 	var parked = all.filter(function (img) {
-		return !BOX_CONTAINERS.includes(img.parentNode.id) && storedBoxOf(customsets, img) === containerId;
+		return !BOX_CONTAINERS.includes(spriteHost(img).parentNode.id) && storedBoxOf(customsets, img) === containerId;
 	});
 	parked.sort(function (a, b) {
 		return boxIndexOf(setFromPokeImg(customsets, a) || {}) - boxIndexOf(setFromPokeImg(customsets, b) || {});
@@ -2651,14 +2758,14 @@ function writeBoxOrder(orderMembers, shouldReflow) {
 				set.containerId = containerId;
 				set.boxIndex = i;
 			}
-			if (shouldReflow && shouldReflow(img, container)) container.appendChild(img);
+			if (shouldReflow && shouldReflow(img, container)) container.appendChild(spriteHost(img));
 		});
 	});
 	localStorage.customsets = JSON.stringify(customsets);
 }
 
 function alreadyInBox(img, container) {
-	return img.parentNode === container;
+	return spriteHost(img).parentNode === container;
 }
 
 function saveBoxOrder() {
@@ -2683,27 +2790,29 @@ function returnTeamToBox() {
 		untrackPlayerTeamState(teamMons[i].dataset.id);
 	}
 	writeBoxOrder(boxMembers, function (img, container) {
-		return alreadyInBox(img, container) || TEAM_CONTAINERS.includes(img.parentNode.id);
+		return alreadyInBox(img, container) || TEAM_CONTAINERS.includes(spriteHost(img).parentNode.id);
 	});
 }
 
 function drop(ev) {
 	ev.preventDefault();
 	if (!pokeDragged) return;
+	var draggedHost = spriteHost(pokeDragged);
 
 	if (pokeDragged.classList.contains("right-side")) {
 		if (ev.target.classList.contains("opp-slot-dropzone")) {
-			pokeDragged.parentNode.removeChild(pokeDragged);
-			ev.target.appendChild(pokeDragged);
+			draggedHost.parentNode.removeChild(draggedHost);
+			ev.target.appendChild(draggedHost);
 		} else if (ev.target.classList.contains("right-side") && ev.target !== pokeDragged) {
-			if (ev.target.parentNode == pokeDragged.parentNode) {
-				let prev1 = ev.target.previousSibling || ev.target;
-				let prev2 = pokeDragged.previousSibling || pokeDragged;
-				prev1.after(pokeDragged);
-				prev2.after(ev.target);
+			var targetHost = spriteHost(ev.target);
+			if (targetHost.parentNode == draggedHost.parentNode) {
+				let prev1 = targetHost.previousSibling || targetHost;
+				let prev2 = draggedHost.previousSibling || draggedHost;
+				prev1.after(draggedHost);
+				prev2.after(targetHost);
 			} else {
-				let prev1 = ev.target.previousSibling || ev.target;
-				prev1.after(pokeDragged);
+				let prev1 = targetHost.previousSibling || targetHost;
+				prev1.after(draggedHost);
 			}
 		}
 		ev.target.classList.remove('over');
@@ -2712,29 +2821,30 @@ function drop(ev) {
 
 	// Dropping into Team or the trash takes a mon out of its box without disturbing the mons left
 	// behind, so only drops that land in a box are worth re-saving.
-	var source = pokeDragged.parentNode ? pokeDragged.parentNode.id : null;
+	var source = draggedHost.parentNode ? draggedHost.parentNode.id : null;
 	var destination = null;
 	if (ev.target.classList.contains("dropzone")) {
-		pokeDragged.parentNode.removeChild(pokeDragged);
-		ev.target.appendChild(pokeDragged);
+		draggedHost.parentNode.removeChild(draggedHost);
+		ev.target.appendChild(draggedHost);
 		destination = ev.target.id;
 	}
 	// if it's a pokemon
 	else if(ev.target.classList.contains("left-side")) {
+		var dropHost = spriteHost(ev.target);
 		//And if a sibling switch them
-		if(ev.target.parentNode == pokeDragged.parentNode){
-			let prev1 = ev.target.previousSibling || ev.target;
-			let prev2 = pokeDragged.previousSibling || pokeDragged;
+		if(dropHost.parentNode == draggedHost.parentNode){
+			let prev1 = dropHost.previousSibling || dropHost;
+			let prev2 = draggedHost.previousSibling || draggedHost;
 
-			prev1.after(pokeDragged);
-			prev2.after(ev.target);
+			prev1.after(draggedHost);
+			prev2.after(dropHost);
 		}
 		//if not just append to the box it belongs
 		else{
-			let prev1 = ev.target.previousSibling || ev.target;
-			prev1.after(pokeDragged);
+			let prev1 = dropHost.previousSibling || dropHost;
+			prev1.after(draggedHost);
 		}
-		destination = ev.target.parentNode.id;
+		destination = dropHost.parentNode.id;
 	}
 	if (BOX_CONTAINERS.includes(destination)) saveBoxOrder();
 	if (destination && TEAM_CONTAINERS.includes(source) && !TEAM_CONTAINERS.includes(destination)) {
@@ -2999,6 +3109,7 @@ function repopulateOppTrainerPoks() {
 	var html = buildOppRosterHtml();
 	$('.trainer-pok-list-opposing').html(html.slot1);
 	$('#opp-slot-2').html(html.slot2);
+	refreshOpponentItemSprites();
 	colorCodeUpdateOpposing();
 	updateOppPoksDraggability();
 }
@@ -3080,7 +3191,7 @@ function updateTeamSlotsVisibility() {
 
 	if (!showSlots) {
 		$('#team-slot-2 .trainer-pok').each(function () {
-			$('#team-poke-list').append(this);
+			$('#team-poke-list').append(spriteHost(this));
 		});
 	}
 
@@ -3302,8 +3413,9 @@ $(document).ready(function () {
 	$(document).on('contextmenu', '.trainer-pok.left-side', function (e) {
 		e.preventDefault();
 		var target = this;
-		if (BOX_CONTAINERS.includes(target.parentNode.id)) {
-			document.getElementById('team-poke-list').appendChild(target);
+		var host = spriteHost(target);
+		if (BOX_CONTAINERS.includes(host.parentNode.id)) {
+			document.getElementById('team-poke-list').appendChild(host);
 		} else {
 			untrackPlayerTeamState(target.dataset.id);
 			// back to the box it belongs to, at the slot it has been holding

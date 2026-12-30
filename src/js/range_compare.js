@@ -379,6 +379,7 @@ function assignTargetFromForm(side) {
 	if (spriteSrc) {
 		$('#targetSpr').attr('src', spriteSrc);
 	}
+	refreshTargetItemSprite(RangeCompare.targetSide, side === 'L' ? $('#p1 .item').val() : $('#p2 .item').val());
 	
 	$('#range-target label').eq(1).text(RangeCompare.targetSide);
 	
