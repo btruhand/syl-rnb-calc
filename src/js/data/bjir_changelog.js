@@ -113,4 +113,5 @@ const BJIR_CHANGELOG = [
 	new ChangelogLine(1, 10, 7, "Fix: Importing a Pokémon while Team lock is on resets tracked battle state so the imported set takes precedence"),
 	new ChangelogLine(1, 11, 0, "Feature: Add item sprites on pokemon holding said items. Not all item sprites have been downloaded, only those that are meant to be used by held items (player and AI team) are."),
 	new ChangelogLine(1, 11, 1, "Fix: Unfocusing from pokemon in team when lock is on no longer resets the item to their original state."),
+	new ChangelogLine(1, 11, 2, "Fix: Stop HTML container causing jank layout due to HP percentages being large enough to expand the container too much. Thank you for best_jiggly for the report"),
 ];

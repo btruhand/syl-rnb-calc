@@ -894,15 +894,19 @@ table.field {
 
 .hp-fractions {
 	display: flex;
-	gap: 1.25em;
+	flex-wrap: wrap;
+	gap: 0.25em 1.25em;
 	margin: 0.75em 0;
 	font-size: 0.85em;
-	white-space: nowrap;
 }
 
 .hp-fractions span {
 	display: inline;
 	width: auto;
+}
+
+.hp-fractions .hp-fraction {
+	white-space: nowrap;
 }
 
 .hp-fraction-label {
