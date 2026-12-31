@@ -380,6 +380,7 @@ function assignTargetFromForm(side) {
 		$('#targetSpr').attr('src', spriteSrc);
 	}
 	refreshTargetItemSprite(RangeCompare.targetSide, side === 'L' ? $('#p1 .item').val() : $('#p2 .item').val());
+	refreshTargetStatusSprite(RangeCompare.targetSide, side === 'L' ? $('#p1 .status').val() : $('#p2 .status').val());
 	
 	$('#range-target label').eq(1).text(RangeCompare.targetSide);
 	

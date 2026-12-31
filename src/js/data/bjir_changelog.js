@@ -115,4 +115,5 @@ const BJIR_CHANGELOG = [
 	new ChangelogLine(1, 11, 1, "Fix: Unfocusing from pokemon in team when lock is on no longer resets the item to their original state."),
 	new ChangelogLine(1, 11, 2, "Fix: Stop HTML container causing jank layout due to HP percentages being large enough to expand the container too much. Thank you for best_jiggly for the report"),
 	new ChangelogLine(1, 11, 3, "Fix: Locking should now correctly track initial HP state when the Pokemon is first added to the team to be locked"),
+	new ChangelogLine(1, 11, 4, "Feature: Add status sprites overlay on the top-right corner of the Pokémon sprite"),
 ];

@@ -277,6 +277,16 @@ body {
 	z-index: 1;
 }
 
+.status-sprite {
+	position: absolute;
+	right: 1px;
+	top: 0;
+	width: 16px;
+	height: 16px;
+	pointer-events: none;
+	z-index: 1;
+}
+
 .wrapper {
 	position: relative;
 	padding: 0 1em;

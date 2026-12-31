@@ -398,6 +398,7 @@ $(".status").bind("keyup change", function () {
 	} else {
 		$(this).parent().children(".toxic-counter").hide();
 	}
+	refreshSideSprites($(this).closest(".poke-info").attr("id"));
 });
 
 var lockerMove = "";
@@ -581,9 +582,7 @@ $(".item").change(function () {
 });
 
 $(document).on("change keyup", ".item", function () {
-	var side = $(this).closest(".poke-info").attr("id");
-	if (side === "p1") refreshPlayerItemSprites();
-	else if (side === "p2") refreshOpponentItemSprites();
+	refreshSideSprites($(this).closest(".poke-info").attr("id"));
 });
 
 function smogonAnalysis(pokemonName) {
@@ -684,7 +683,8 @@ function buildOppRosterHtml() {
 $(".set-selector").change(function () {
 	window.NO_CALC = true;
 	var fullSetName = $(this).val();
-	if ($(this).hasClass('opposing')) {
+	const opposingSelector = $(this).hasClass('opposing');
+	if (opposingSelector) {
 		topPokemonIcon(fullSetName, $("#p2mon")[0]);
 		var prevTrainer = window.CURRENT_TRAINER;
 		CURRENT_TRAINER_POKS = get_trainer_poks(fullSetName);
@@ -917,7 +917,7 @@ $(".set-selector").change(function () {
 	}
 	// Refresh after the form reflects the newly selected set (including item-driven status),
 	// so color coding never runs against the previous mon's fields.
-	refreshItemSprites();
+	refreshSideSprites(opposingSelector ? "p2" : "p1");
 	colorCodeUpdate();
 	window.NO_CALC = false;
 });
@@ -1937,13 +1937,13 @@ function savePlayerTeamState(setId) {
 
 function clearPlayerTeamLockStates() {
 	PLAYER_TEAM_LOCK_STATES = {};
-	refreshPlayerItemSprites();
+	refreshSideSprites("p1");
 }
 
 function untrackPlayerTeamState(setId) {
 	if (!setId) return;
 	delete PLAYER_TEAM_LOCK_STATES[setId];
-	refreshPlayerItemSprites();
+	refreshSideSprites("p1");
 }
 
 function parseSetDataId(dataId) {
@@ -2046,7 +2046,7 @@ function seedPlayerTeamLockStates() {
 			if (seedPlayerTeamLockStateForSet(mons[j].getAttribute("data-id"))) seeded = true;
 		}
 	}
-	if (seeded) refreshPlayerItemSprites();
+	if (seeded) refreshSideSprites("p1");
 }
 
 // Imports replace set data, so locked battle state must not override the imported set. Clear the
@@ -2129,28 +2129,52 @@ function ensureSpriteWrapper(img) {
 	return wrap;
 }
 
-function setPokemonItemSprite(img, itemName) {
+function setSpriteOverlay(img, overlayClass, src, title) {
 	if (!img) return;
-	var itemId = itemSpriteId(itemName);
 	var parent = img.parentNode;
 	var overlay = parent && parent.classList && parent.classList.contains("mon-sprite-wrap")
-		? parent.querySelector(".item-sprite") : null;
-	if (!itemId) {
+		? parent.querySelector("." + overlayClass) : null;
+	if (!src) {
 		if (overlay) overlay.remove();
 		return;
 	}
 	var wrap = ensureSpriteWrapper(img);
 	if (!overlay) {
 		overlay = document.createElement("img");
-		overlay.className = "item-sprite";
+		overlay.className = overlayClass;
 		overlay.alt = "";
 		overlay.draggable = false;
 		overlay.addEventListener("error", function () { this.remove(); });
 		wrap.appendChild(overlay);
 	}
-	overlay.title = itemName;
-	var src = ITEM_SPRITE_PATH + itemId + ".png";
+	if (title) overlay.title = title;
+	else overlay.removeAttribute("title");
 	if (overlay.getAttribute("src") !== src) overlay.src = src;
+}
+
+function setPokemonItemSprite(img, itemName) {
+	var itemId = itemSpriteId(itemName);
+	setSpriteOverlay(img, "item-sprite", itemId ? ITEM_SPRITE_PATH + itemId + ".png" : "", itemName);
+}
+
+var STATUS_SPRITE_PATH = "calc/sprites/status/";
+
+var STATUS_SPRITE_IDS = {
+	"Poisoned": "poisoned",
+	"Badly Poisoned": "toxic",
+	"Burned": "burned",
+	"Paralyzed": "paralyzed",
+	"Asleep": "asleep",
+	"Frozen": "frozen"
+};
+
+function statusSpriteId(statusName) {
+	return statusName && STATUS_SPRITE_IDS[statusName] ? STATUS_SPRITE_IDS[statusName] : "";
+}
+
+function setPokemonStatusSprite(img, statusName) {
+	var statusId = statusSpriteId(statusName);
+	setSpriteOverlay(img, "status-sprite", statusId ? STATUS_SPRITE_PATH + statusId + ".png" : "", statusName);
 }
 
 function itemFromSetDataId(dataId) {
@@ -2166,36 +2190,50 @@ function refreshTargetItemSprite(side, item) {
 	setPokemonItemSprite(document.getElementById("targetSpr"), item);
 }
 
-function refreshPlayerItemSprites() {
-	if (!document.getElementById("p1")) return;
-	var item = $("#p1 .item").val() || "";
-	setPokemonItemSprite(document.getElementById("p1mon"), item);
-	var selectedPlayer = $(".player").val();
-	$(".trainer-pok.left-side").each(function () {
-		var set = $(this).attr("data-id");
-		var setItem = isPlayerTeamLockOn() && PLAYER_TEAM_LOCK_STATES[set]
-			? PLAYER_TEAM_LOCK_STATES[set].item : itemFromSetDataId(set);
-		setPokemonItemSprite(this, set === selectedPlayer ? item : setItem);
-	});
-	refreshTargetItemSprite("PLAYER", item);
+function refreshTargetStatusSprite(side, status) {
+	if (!window.RangeCompare || !window.RangeCompare.targetSide || window.RangeCompare.targetSide !== side) return;
+	setPokemonStatusSprite(document.getElementById("targetSpr"), status);
 }
 
-function refreshOpponentItemSprites() {
-	if (!document.getElementById("p2")) return;
-	var item = $("#p2 .item").val() || "";
-	setPokemonItemSprite(document.getElementById("p2mon"), item);
-	var selectedOpponent = $(".opposing").val();
-	$(".trainer-pok.right-side").each(function () {
+var SIDE_SPRITE_CONFIG = {
+	p1: {
+		pokeSelector: "#p1",
+		spriteId: "p1mon",
+		selectedSelector: ".player",
+		rosterSelector: ".trainer-pok.left-side",
+		targetSide: "PLAYER",
+		lockedStateForSet: function (set) {
+			return isPlayerTeamLockOn() && PLAYER_TEAM_LOCK_STATES[set] ? PLAYER_TEAM_LOCK_STATES[set] : null;
+		}
+	},
+	p2: {
+		pokeSelector: "#p2",
+		spriteId: "p2mon",
+		selectedSelector: ".opposing",
+		rosterSelector: ".trainer-pok.right-side",
+		targetSide: "OPPONENT",
+		lockedStateForSet: function () { return null; }
+	}
+};
+
+function refreshSideSprites(side) {
+	var config = SIDE_SPRITE_CONFIG[side];
+	if (!config || !document.querySelector(config.pokeSelector)) return;
+	var item = $(config.pokeSelector + " .item").val() || "";
+	var status = $(config.pokeSelector + " .status").val() || "";
+	setPokemonItemSprite(document.getElementById(config.spriteId), item);
+	setPokemonStatusSprite(document.getElementById(config.spriteId), status);
+	var selected = $(config.selectedSelector).val();
+	$(config.rosterSelector).each(function () {
 		var set = $(this).attr("data-id");
 		if (!set) return;
-		setPokemonItemSprite(this, set === selectedOpponent ? item : itemFromSetDataId(set));
+		var locked = config.lockedStateForSet(set);
+		var isSelected = set === selected;
+		setPokemonItemSprite(this, isSelected ? item : locked ? locked.item : itemFromSetDataId(set));
+		setPokemonStatusSprite(this, isSelected ? status : locked ? locked.status || "" : "");
 	});
-	refreshTargetItemSprite("OPPONENT", item);
-}
-
-function refreshItemSprites() {
-	refreshPlayerItemSprites();
-	refreshOpponentItemSprites();
+	refreshTargetItemSprite(config.targetSide, item);
+	refreshTargetStatusSprite(config.targetSide, status);
 }
 
 function extractTrainerName(monAndTrainer) {
@@ -2476,7 +2514,7 @@ $(document).on('click', '#copy-player-to-opp', function () {
 	var imgHtml = `<img class="trainer-pok right-side" src="${spriteBase}${encodeURIComponent(pokName)}.png" data-id="${dataId}" data-copied="1" title="[0]${dataId}">`;
 
 	$('.trainer-pok-list-opposing').append(imgHtml);
-	refreshOpponentItemSprites();
+	refreshSideSprites("p2");
 	colorCodeUpdateOpposing();
 	updateOppPoksDraggability();
 });
@@ -2517,7 +2555,7 @@ $(document).on('click', '#remove-player-mons-from-opp', function () {
 			}
 		}
 	}
-	refreshOpponentItemSprites();
+	refreshSideSprites("p2");
 	colorCodeUpdateOpposing();
 	updateOppPoksDraggability();
 });
@@ -2969,7 +3007,7 @@ function drop(ev) {
 	}
 	if (destination && TEAM_CONTAINERS.includes(destination) &&
 		seedPlayerTeamLockStateForSet(pokeDragged.dataset.id)) {
-		refreshPlayerItemSprites();
+		refreshSideSprites("p1");
 	}
 	ev.target.classList.remove('over');
 }
@@ -3230,7 +3268,7 @@ function repopulateOppTrainerPoks() {
 	var html = buildOppRosterHtml();
 	$('.trainer-pok-list-opposing').html(html.slot1);
 	$('#opp-slot-2').html(html.slot2);
-	refreshOpponentItemSprites();
+	refreshSideSprites("p2");
 	colorCodeUpdateOpposing();
 	updateOppPoksDraggability();
 }
@@ -3537,7 +3575,7 @@ $(document).ready(function () {
 		var host = spriteHost(target);
 		if (BOX_CONTAINERS.includes(host.parentNode.id)) {
 			document.getElementById('team-poke-list').appendChild(host);
-			if (seedPlayerTeamLockStateForSet(target.dataset.id)) refreshPlayerItemSprites();
+			if (seedPlayerTeamLockStateForSet(target.dataset.id)) refreshSideSprites("p1");
 		} else {
 			untrackPlayerTeamState(target.dataset.id);
 			// back to the box it belongs to, at the slot it has been holding
